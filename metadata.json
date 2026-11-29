@@ -1,0 +1,6 @@
+{
+  "name": "ParçaKur — PC Toplama Sihirbazı",
+  "description": "DDR4 ve DDR5 donanım kataloğu, otomatik uyumluluk denetimi ve bütçe eşleştirme özellikli minimalist PC toplama sihirbazı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
