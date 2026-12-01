@@ -14,6 +14,7 @@ interface PriceCouponBoxProps {
   isSelected?: boolean;
   isDiscounted?: boolean;
   knownLink?: string;
+  quantity?: number;
   onCardClick?: () => void;
 }
 
@@ -28,6 +29,7 @@ export function PriceCouponBox({
   isSelected = false,
   isDiscounted = false,
   knownLink,
+  quantity = 1,
   onCardClick,
 }: PriceCouponBoxProps) {
   const [coupon, setCoupon] = useState('');
@@ -91,6 +93,7 @@ export function PriceCouponBox({
 
     if (code === 'sikke') {
       setErrorMsg(null);
+      const qtyMultiplier = Math.max(1, quantity);
       let resolvedOriginal = Math.round(basePrice);
       let targetUrl =
         knownLink ||
@@ -101,12 +104,12 @@ export function PriceCouponBox({
       setLoadingLink(true);
       try {
         const res = await fetch(
-          `/api/price-lookup?id=${encodeURIComponent(itemId)}&q=${encodeURIComponent(`${brand} ${model}`)}&fallback=${basePrice}&live=1`
+          `/api/price-lookup?id=${encodeURIComponent(itemId)}&q=${encodeURIComponent(`${brand} ${model}`)}&fallback=${Math.round(basePrice / qtyMultiplier)}&live=1`
         );
         if (res.ok) {
           const data = (await res.json()) as { basePrice?: number; link?: string };
           if (typeof data.basePrice === 'number' && data.basePrice > 0) {
-            resolvedOriginal = Math.round(data.basePrice);
+            resolvedOriginal = Math.round(data.basePrice * qtyMultiplier);
             setSikkeOriginalPrice(resolvedOriginal);
           }
           if (data.link) {
@@ -133,6 +136,11 @@ export function PriceCouponBox({
         if ((e.target as HTMLElement).closest('form, a, input, button')) return;
         onCardClick?.();
       }}
+      onDoubleClick={(e) => {
+        if ((e.target as HTMLElement).closest('form, a, input, button')) {
+          e.stopPropagation();
+        }
+      }}
       className={`shrink-0 w-44 sm:w-48 border rounded-lg overflow-hidden flex flex-col divide-y divide-zinc-200 transition-colors ${
         isSelected
           ? 'border-[#1D4ED8] bg-blue-50/35'
@@ -142,10 +150,12 @@ export function PriceCouponBox({
       {/* 1. Üst Bölme: Sol STOK sütunu | Dikey Çizgi | Sağ Fiyat sütunu */}
       <div className="flex items-stretch divide-x divide-zinc-200">
         {(() => {
-          const isLowCritical = stockState === 'out-of-stock' || stockCount <= 3;
+          const isOutOfStock =
+            stockState === 'out-of-stock' || stockCount <= 0 || displayPrice <= 0;
+          const isLowCritical = isOutOfStock || stockCount <= 3;
           return (
             <div
-              className={`w-[64px] shrink-0 px-1.5 py-1.5 flex flex-col justify-center items-center text-center ${
+              className={`w-[68px] shrink-0 px-1 py-1.5 flex flex-col justify-center items-center text-center ${
                 isLowCritical
                   ? 'bg-red-50/75'
                   : 'bg-gradient-to-b from-emerald-50/70 to-green-100/50'
@@ -161,13 +171,15 @@ export function PriceCouponBox({
                 STOK
               </span>
               <span
-                className={`text-[11px] font-bold leading-tight whitespace-nowrap ${
+                className={`font-bold leading-tight ${
+                  isOutOfStock ? 'text-[10px]' : 'text-[11px] whitespace-nowrap'
+                } ${
                   isLowCritical
                     ? 'text-[#DC2626] animate-flash-badge'
                     : 'bg-gradient-to-r from-[#4ADE80] via-[#16A34A] to-[#14532D] bg-clip-text text-transparent'
                 }`}
               >
-                {stockState === 'out-of-stock' || stockCount <= 0 ? 'Tükendi' : `${stockCount} Adet`}
+                {isOutOfStock ? 'Stok Tükendi' : `${stockCount} Adet`}
               </span>
             </div>
           );
@@ -177,17 +189,21 @@ export function PriceCouponBox({
           {sikkeOriginalPrice !== null ? (
             <>
               <span className="text-[9px] font-trust font-bold tracking-wider text-emerald-700 uppercase leading-none mb-0.5">
-                Akakçe Orijinal
+                Senkronizasyon
               </span>
-              {sikkeOriginalPrice !== displayPrice && (
+              {sikkeOriginalPrice > 0 && displayPrice > 0 && sikkeOriginalPrice !== displayPrice && (
                 <span className="text-[10px] font-price-regular text-zinc-400 line-through leading-none mb-0.5">
                   {formatTry(displayPrice)}
                 </span>
               )}
               <span className="text-sm sm:text-[15px] font-price-discount text-emerald-700 text-right leading-tight whitespace-nowrap">
-                {formatTry(sikkeOriginalPrice)}
+                {sikkeOriginalPrice > 0 ? formatTry(sikkeOriginalPrice) : 'Teklif Al'}
               </span>
             </>
+          ) : stockState === 'out-of-stock' || stockCount <= 0 || displayPrice <= 0 ? (
+            <span className="text-sm sm:text-[15px] font-price-discount text-[#DC2626] text-right leading-tight whitespace-nowrap">
+              Teklif Al
+            </span>
           ) : (
             <>
               {anchoredOriginal !== null && (
@@ -204,6 +220,11 @@ export function PriceCouponBox({
               >
                 {formatTry(displayPrice)}
               </span>
+              {quantity > 1 && (
+                <span className="text-[9.5px] font-mono-tabular font-semibold text-[#1D4ED8] leading-none mt-0.5">
+                  {quantity} Adet Toplam
+                </span>
+              )}
             </>
           )}
         </div>
@@ -249,14 +270,17 @@ export function PriceCouponBox({
 
         {sikkeOriginalPrice !== null && (
           <div className="mt-1.5 flex items-center justify-between gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-1.5 py-0.5 leading-tight">
-            <span>Çarpımsız: {formatTry(sikkeOriginalPrice)}</span>
+            <span>
+              Çarpımsız:{' '}
+              {sikkeOriginalPrice > 0 ? formatTry(sikkeOriginalPrice) : 'Teklif Al'}
+            </span>
             {revealedLink && (
               <a
                 href={revealedLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                title="Akakçe'de aç"
+                title="Ürünü İncele"
                 className="text-[#1D4ED8] hover:underline shrink-0"
               >
                 <ExternalLink className="w-3 h-3" />

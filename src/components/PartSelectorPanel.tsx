@@ -1,5 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Bell, Check, ChevronDown, RefreshCw, RotateCcw, Search, ShieldCheck, Star, XCircle } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Bell,
+  Check,
+  ChevronDown,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  Star,
+  XCircle,
+} from 'lucide-react';
 import { ALL_COMPONENTS_BY_CATEGORY, CATEGORY_META } from '../data/catalog';
 import {
   ALL_TARGET_CHIPSETS,
@@ -45,6 +59,7 @@ import { formatTry } from '../utils/format';
 import { calculateEffectivePrice, getPartTrustMetrics } from '../utils/pricing';
 import { AmdLogo, IntelLogo } from './BrandLogos';
 import { PriceCouponBox } from './PriceCouponBox';
+import { ProductModelText } from './ProductModelText';
 import { ProductThumbnail } from './ProductThumbnail';
 
 interface PartSelectorPanelProps {
@@ -68,6 +83,7 @@ interface PartSelectorPanelProps {
 }
 
 type SortOption = 'recommended' | 'popular' | 'price-asc' | 'price-desc' | 'perf-desc';
+type ColumnSortKey = 'col-0' | 'col-1' | 'col-2' | 'col-3' | 'col-4' | 'col-5' | 'price';
 type PriceRangeFilter = 'all' | '0-5000' | '5000-15000' | '15000-35000' | '35000+';
 type StockFilter = 'all' | 'in-stock' | 'low-stock';
 
@@ -81,6 +97,141 @@ const SORT_LABELS: Record<SortOption, string> = {
 
 const AMD_SERIES: CpuSeries[] = ['Ryzen 3', 'Ryzen 5', 'Ryzen 7', 'Ryzen 9'];
 const INTEL_SERIES: CpuSeries[] = ['Core i3', 'Core i5', 'Core i7', 'Core i9', 'Core Ultra'];
+
+function extractSpecCells(
+  category: AnyCategory,
+  isExtra: boolean,
+  item: AnyComponent,
+  packageOption?: CpuPackageType,
+  quantity = 1
+): string[] {
+  if (isExtra) {
+    const ex = item as ExtraComponent;
+    return [ex.specCol1, ex.specCol2, ex.specCol3];
+  }
+  switch (category) {
+    case 'cpu': {
+      const c = item as CpuComponent;
+      return [
+        c.socket,
+        `${c.series}${packageOption ? ` · ${packageOption}` : ''}`,
+        `${c.cores}C/${c.threads}T`,
+        `${c.baseClockGhz.toFixed(1)} GHz`,
+        `${c.boostClockGhz.toFixed(1)} GHz`,
+        `${c.l3CacheMb} MB`,
+      ];
+    }
+    case 'motherboard': {
+      const m = item as MotherboardComponent;
+      return [
+        m.socket,
+        `${m.chipset} · ${m.formFactor}`,
+        m.memoryType,
+        `${m.memorySlots} Slot`,
+      ];
+    }
+    case 'ram': {
+      const r = item as RamComponent;
+      const qty = Math.max(1, quantity);
+      const totalModules = r.modules * qty;
+      const totalCapacity = r.capacityGb * qty;
+      const perModuleGb = Math.max(1, Math.round(r.capacityGb / Math.max(1, r.modules)));
+      const kitLabel =
+        totalModules >= 4
+          ? `Quad Kanal (${totalModules} Adet)`
+          : totalModules === 3
+            ? `3 Modül (${totalModules} Adet)`
+            : totalModules === 2
+              ? 'Dual Kanal (2 Adet)'
+              : 'Single Kanal (1 Adet)';
+      return [
+        r.memoryType,
+        `${totalCapacity} GB (${totalModules}x${perModuleGb}GB)`,
+        `${r.speedMhz} MHz · CL${r.casLatency}`,
+        kitLabel,
+      ];
+    }
+    case 'gpu': {
+      const g = item as GpuComponent;
+      return [
+        g.chipsetVendor,
+        `${g.vramGb} GB ${g.vramType}`,
+        `${g.tdpWatts}W · ${g.lengthMm} mm`,
+        `${g.recommendedPsuWatts}W`,
+      ];
+    }
+    case 'storage': {
+      const s = item as StorageComponent;
+      const cap = s.capacityGb >= 1000 ? `${s.capacityGb / 1000} TB` : `${s.capacityGb} GB`;
+      return [cap, s.interfaceType, `${s.readSpeedMb} / ${s.writeSpeedMb} MB/s`];
+    }
+    case 'psu': {
+      const p = item as PsuComponent;
+      return [
+        `${p.wattage}W`,
+        p.efficiency,
+        p.modular,
+        p.atx3Standard ? 'ATX 3.0+' : 'Standart',
+      ];
+    }
+    case 'cooler': {
+      const cl = item as CoolerComponent;
+      return [
+        cl.coolerType,
+        cl.radiatorMm > 0 ? `${cl.radiatorMm} mm Rad.` : `${cl.heightMm} mm`,
+        `${cl.maxTdpWatts}W TDP`,
+      ];
+    }
+    case 'case': {
+      const cs = item as CaseComponent;
+      return [
+        cs.supportedFormFactors.join(' / '),
+        `${cs.maxGpuLengthMm} mm`,
+        `${cs.maxCoolerHeightMm} / ${cs.maxRadiatorMm} mm`,
+        `${cs.includedFans} Fan`,
+      ];
+    }
+    default:
+      return [];
+  }
+}
+
+function getColumnSortMetric(
+  category: AnyCategory,
+  isExtra: boolean,
+  item: AnyComponent,
+  packageOption: CpuPackageType | undefined,
+  colIdx: number
+): number | string {
+  if (category === 'cpu') {
+    const c = item as CpuComponent;
+    if (colIdx === 0) return c.socket;
+    if (colIdx === 1) return `${c.series} ${c.model} ${packageOption ?? ''}`;
+    if (colIdx === 2) return c.cores * 1000 + c.threads;
+    if (colIdx === 3) return Math.round(c.baseClockGhz * 1000);
+    if (colIdx === 4) return Math.round(c.boostClockGhz * 1000);
+    if (colIdx === 5) return c.l3CacheMb;
+  }
+  if (category === 'ram') {
+    const r = item as RamComponent;
+    if (colIdx === 0) return r.memoryType;
+    if (colIdx === 1) return r.capacityGb * 100 + r.modules;
+    if (colIdx === 2) return r.speedMhz * 100 + r.casLatency;
+    if (colIdx === 3) return r.modules;
+  }
+  const cells = extractSpecCells(category, isExtra, item, packageOption);
+  const raw = (cells[colIdx] ?? '').trim();
+  const numMatch = raw.match(
+    /^(\d+(?:[.,]\d+)?)\s*(TB|GB|MHz|GHz|W|mm|Hz|ms|Slot|VA|Fan|\/)/i
+  );
+  if (numMatch) {
+    const n = parseFloat(numMatch[1].replace(',', '.'));
+    const unit = numMatch[2].toUpperCase();
+    if (unit === 'TB') return n * 1000;
+    return n;
+  }
+  return raw;
+}
 
 export function PartSelectorPanel({
   category,
@@ -105,6 +256,10 @@ export function PartSelectorPanel({
   const [onlyCompatible, setOnlyCompatible] = useState<boolean>(true);
   const [onlyWithinRemaining, setOnlyWithinRemaining] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
+  const [columnSort, setColumnSort] = useState<{
+    key: ColumnSortKey;
+    dir: 'asc' | 'desc';
+  } | null>(null);
 
   // Universal special filters
   const [onlyDiscounted, setOnlyDiscounted] = useState<boolean>(false);
@@ -113,6 +268,11 @@ export function PartSelectorPanel({
   // Category-specific checkbox filters
   const [cpuBrands, setCpuBrands] = useState<string[]>([]);
   const [cpuSeries, setCpuSeries] = useState<CpuSeries[]>([]);
+  const [cpuSockets, setCpuSockets] = useState<string[]>([]);
+  const [cpuCores, setCpuCores] = useState<number[]>([]);
+  const [cpuBaseClocks, setCpuBaseClocks] = useState<string[]>([]);
+  const [cpuBoostClocks, setCpuBoostClocks] = useState<string[]>([]);
+  const [cpuL3Caches, setCpuL3Caches] = useState<string[]>([]);
   const [cpuPackages, setCpuPackages] = useState<CpuPackageType[]>([]);
 
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
@@ -122,6 +282,8 @@ export function PartSelectorPanel({
   const [selectedDdrTypes, setSelectedDdrTypes] = useState<string[]>([]);
   const [selectedFormFactors, setSelectedFormFactors] = useState<string[]>([]);
   const [selectedCapacities, setSelectedCapacities] = useState<string[]>([]);
+  const [selectedRamSpeeds, setSelectedRamSpeeds] = useState<string[]>([]);
+  const [selectedRamKits, setSelectedRamKits] = useState<string[]>([]);
   const [selectedGpuVendors, setSelectedGpuVendors] = useState<string[]>([]);
   const [selectedCoolerTypes, setSelectedCoolerTypes] = useState<string[]>([]);
   const [selectedWattRanges, setSelectedWattRanges] = useState<string[]>([]);
@@ -131,10 +293,20 @@ export function PartSelectorPanel({
   const [minRating, setMinRating] = useState<number>(0);
   const [stockFilter, setStockFilter] = useState<StockFilter>('all');
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [ramQuantities, setRamQuantities] = useState<Record<string, number>>({});
   const [notifyRowKey, setNotifyRowKey] = useState<string | null>(null);
   const [notifyEmail, setNotifyEmail] = useState<string>('');
   const [notifiedRows, setNotifiedRows] = useState<Record<string, boolean>>({});
   const [visibleLimit, setVisibleLimit] = useState<number>(60);
+
+  useEffect(() => {
+    if (build.ram) {
+      const q = Math.max(1, build.ram.quantity ?? 1);
+      setRamQuantities((prev) =>
+        prev[build.ram!.id] === q ? prev : { ...prev, [build.ram!.id]: q }
+      );
+    }
+  }, [build.ram]);
 
   const requestedSocketsRef = useRef<Set<string>>(new Set());
   const filterBarRef = useRef<HTMLDivElement | null>(null);
@@ -186,6 +358,10 @@ export function PartSelectorPanel({
     setOnlyWithinRemaining(false);
     setCpuBrands([]);
     setCpuSeries([]);
+    setCpuSockets([]);
+    setCpuCores([]);
+    setCpuBaseClocks([]);
+    setCpuBoostClocks([]);
     setCpuPackages([]);
     setSelectedBrands([]);
     setSelectedMbPlatforms([]);
@@ -194,6 +370,8 @@ export function PartSelectorPanel({
     setSelectedDdrTypes([]);
     setSelectedFormFactors([]);
     setSelectedCapacities([]);
+    setSelectedRamSpeeds([]);
+    setSelectedRamKits([]);
     setSelectedGpuVendors([]);
     setSelectedCoolerTypes([]);
     setSelectedWattRanges([]);
@@ -202,6 +380,7 @@ export function PartSelectorPanel({
     setPriceRange('all');
     setMinRating(0);
     setStockFilter('all');
+    setColumnSort(null);
     setOpenDropdown(null);
     setVisibleLimit(60);
     if (listScrollRef.current) {
@@ -212,7 +391,16 @@ export function PartSelectorPanel({
   // All component base prices are kept fresh via App-level /api/prices 5-minute sync
   void onFetchedBasePrices;
 
-  const toggleInList = <T extends string>(
+  const toggleColumnSort = (key: ColumnSortKey) => {
+    setColumnSort((prev) => {
+      if (prev?.key === key) {
+        return { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
+      }
+      return { key, dir: 'asc' };
+    });
+  };
+
+  const toggleInList = <T extends string | number>(
     list: T[],
     setter: (next: T[]) => void,
     value: T
@@ -231,6 +419,10 @@ export function PartSelectorPanel({
     setOnlyWithinRemaining(false);
     setCpuBrands([]);
     setCpuSeries([]);
+    setCpuSockets([]);
+    setCpuCores([]);
+    setCpuBaseClocks([]);
+    setCpuBoostClocks([]);
     setCpuPackages([]);
     setSelectedBrands([]);
     setSelectedMbPlatforms([]);
@@ -239,6 +431,8 @@ export function PartSelectorPanel({
     setSelectedDdrTypes([]);
     setSelectedFormFactors([]);
     setSelectedCapacities([]);
+    setSelectedRamSpeeds([]);
+    setSelectedRamKits([]);
     setSelectedGpuVendors([]);
     setSelectedCoolerTypes([]);
     setSelectedWattRanges([]);
@@ -247,6 +441,7 @@ export function PartSelectorPanel({
     setPriceRange('all');
     setMinRating(0);
     setStockFilter('all');
+    setColumnSort(null);
     setOpenDropdown(null);
   };
 
@@ -254,11 +449,66 @@ export function PartSelectorPanel({
     return Array.from(new Set(items.map((i) => i.brand))).sort();
   }, [items]);
 
+  const ramFilterOptions = useMemo(() => {
+    if (category !== 'ram') {
+      return {
+        capacities: ['16 GB', '32 GB', '64 GB'],
+        speeds: ['3200 MHz', '3600 MHz', '5600 MHz', '6000 MHz', '6400 MHz'],
+        kits: ['Single Kanal (1 Adet)', 'Dual Kanal (2 Adet)'],
+      };
+    }
+    const rams = items as RamComponent[];
+    const capNums = Array.from(new Set(rams.map((r) => r.capacityGb))).sort((a, b) => a - b);
+    const spdNums = Array.from(new Set(rams.map((r) => r.speedMhz))).sort((a, b) => a - b);
+    const kitOrder = ['Single Kanal (1 Adet)', 'Dual Kanal (2 Adet)', 'Quad Kanal (4 Adet)'];
+    const presentKits = new Set<string>(
+      rams.map((r) =>
+        r.modules >= 4
+          ? 'Quad Kanal (4 Adet)'
+          : r.modules === 2
+            ? 'Dual Kanal (2 Adet)'
+            : 'Single Kanal (1 Adet)'
+      )
+    );
+    return {
+      capacities: capNums.map((c) => `${c} GB`),
+      speeds: spdNums.map((s) => `${s} MHz`),
+      kits: kitOrder.filter((k) => presentKits.has(k)),
+    };
+  }, [category, items]);
+
   const visibleCpuSeriesOptions = useMemo(() => {
     if (cpuBrands.length === 1 && cpuBrands[0] === 'AMD') return AMD_SERIES;
     if (cpuBrands.length === 1 && cpuBrands[0] === 'Intel') return INTEL_SERIES;
     return [...AMD_SERIES, ...INTEL_SERIES];
   }, [cpuBrands]);
+
+  const cpuFilterOptions = useMemo(() => {
+    if (category !== 'cpu') {
+      return {
+        sockets: [] as string[],
+        cores: [] as number[],
+        baseClocks: [] as string[],
+        boostClocks: [] as string[],
+        l3Caches: [] as string[],
+      };
+    }
+    const cpus = items as CpuComponent[];
+    const sockets = Array.from(new Set(cpus.map((c) => c.socket))).sort((a, b) =>
+      a.localeCompare(b, 'en', { numeric: true })
+    );
+    const cores = Array.from(new Set(cpus.map((c) => c.cores))).sort((a, b) => a - b);
+    const baseClocks = Array.from(
+      new Set(cpus.map((c) => c.baseClockGhz.toFixed(1)))
+    ).sort((a, b) => parseFloat(a) - parseFloat(b));
+    const boostClocks = Array.from(
+      new Set(cpus.map((c) => c.boostClockGhz.toFixed(1)))
+    ).sort((a, b) => parseFloat(a) - parseFloat(b));
+    const l3Caches = Array.from(
+      new Set(cpus.map((c) => `${c.l3CacheMb} MB`))
+    ).sort((a, b) => parseInt(a) - parseInt(b));
+    return { sockets, cores, baseClocks, boostClocks, l3Caches };
+  }, [category, items]);
 
   const visibleMbSockets = useMemo<SocketType[]>(() => {
     if (selectedMbPlatforms.length === 0) {
@@ -332,14 +582,38 @@ export function PartSelectorPanel({
     }
   };
 
+  const handleRamQuantityChange = (
+    ram: RamComponent,
+    nextQty: number,
+    unitDisplayPrice: number
+  ) => {
+    const clampedQty = Math.max(1, Math.min(4, nextQty));
+    setRamQuantities((prev) => ({ ...prev, [ram.id]: clampedQty }));
+    if (currentSelected?.id === ram.id) {
+      onSelect(
+        'ram',
+        {
+          ...ram,
+          quantity: clampedQty,
+          price: unitDisplayPrice * clampedQty,
+        },
+        false
+      );
+    }
+  };
+
   interface DisplayRow {
     rowKey: string;
     item: AnyComponent;
     packageOption?: CpuPackageType;
+    quantity: number;
+    unitBasePrice: number;
+    unitDisplayPrice: number;
     displayPrice: number;
     isDiscountedRow: boolean;
     isBoxedRecommended: boolean;
     promoBadgeLabel?: string;
+    unitCompat: ReturnType<typeof checkCandidateCompatibility>;
     compat: ReturnType<typeof checkCandidateCompatibility>;
   }
 
@@ -366,6 +640,23 @@ export function PartSelectorPanel({
           const cpu = item as CpuComponent;
           if (cpuBrands.length > 0 && !cpuBrands.includes(cpu.brand)) return false;
           if (cpuSeries.length > 0 && !cpuSeries.includes(cpu.series)) return false;
+          if (cpuSockets.length > 0 && !cpuSockets.includes(cpu.socket)) return false;
+          if (cpuCores.length > 0 && !cpuCores.includes(cpu.cores)) return false;
+          if (
+            cpuBaseClocks.length > 0 &&
+            !cpuBaseClocks.includes(cpu.baseClockGhz.toFixed(1))
+          )
+            return false;
+          if (
+            cpuBoostClocks.length > 0 &&
+            !cpuBoostClocks.includes(cpu.boostClockGhz.toFixed(1))
+          )
+            return false;
+          if (
+            cpuL3Caches.length > 0 &&
+            !cpuL3Caches.includes(`${cpu.l3CacheMb} MB`)
+          )
+            return false;
           return true;
         }
         if (selectedBrands.length > 0 && !selectedBrands.includes(item.brand)) return false;
@@ -394,6 +685,20 @@ export function PartSelectorPanel({
             !selectedCapacities.includes(`${ram.capacityGb} GB`)
           )
             return false;
+          if (
+            selectedRamSpeeds.length > 0 &&
+            !selectedRamSpeeds.includes(`${ram.speedMhz} MHz`)
+          )
+            return false;
+          if (selectedRamKits.length > 0) {
+            const kitLabel =
+              ram.modules >= 4
+                ? 'Quad Kanal (4 Adet)'
+                : ram.modules === 2
+                  ? 'Dual Kanal (2 Adet)'
+                  : 'Single Kanal (1 Adet)';
+            if (!selectedRamKits.includes(kitLabel)) return false;
+          }
         }
         if (category === 'gpu') {
           const gpu = item as GpuComponent;
@@ -449,13 +754,14 @@ export function PartSelectorPanel({
       });
 
     const matchesPriceAndTrust = (item: AnyComponent, finalPrice: number): boolean => {
+      if (priceRange !== 'all' && finalPrice <= 0) return false;
       if (priceRange === '0-5000' && finalPrice > 5000) return false;
       if (priceRange === '5000-15000' && (finalPrice < 5000 || finalPrice > 15000)) return false;
       if (priceRange === '15000-35000' && (finalPrice < 15000 || finalPrice > 35000)) return false;
       if (priceRange === '35000+' && finalPrice < 35000) return false;
 
       if (minRating > 0 || stockFilter !== 'all') {
-        const trust = getPartTrustMetrics(item);
+        const trust = getPartTrustMetrics({ ...item, price: finalPrice });
         if (minRating > 0 && Number(trust.rating) < minRating) return false;
         if (stockFilter === 'in-stock' && trust.stockState === 'out-of-stock') return false;
         if (stockFilter === 'low-stock' && trust.stockState !== 'low-stock') return false;
@@ -466,10 +772,41 @@ export function PartSelectorPanel({
     const rows: DisplayRow[] = [];
 
     for (const item of filteredBase) {
-      const compat = isExtra
+      const rowQty =
+        category === 'ram'
+          ? Math.max(
+              1,
+              (currentSelected?.id === item.id
+                ? (currentSelected as RamComponent).quantity
+                : undefined) ??
+                ramQuantities[item.id] ??
+                1
+            )
+          : 1;
+
+      const candidateForUnitCompat =
+        category === 'ram'
+          ? ({ ...(item as RamComponent), quantity: 1 } as PcComponent)
+          : (item as PcComponent);
+
+      const unitCompat = isExtra
         ? { compatible: true, reasons: [], warnings: [] }
-        : checkCandidateCompatibility(category, item as PcComponent, build);
-      if (onlyCompatible && !compat.compatible) continue;
+        : checkCandidateCompatibility(category, candidateForUnitCompat, build);
+
+      const candidateForCompat =
+        category === 'ram'
+          ? ({ ...(item as RamComponent), quantity: rowQty } as PcComponent)
+          : (item as PcComponent);
+
+      const compat =
+        category === 'ram' && rowQty > 1
+          ? checkCandidateCompatibility(category, candidateForCompat, build)
+          : unitCompat;
+
+      // If user bumped Adet > 1 on a RAM row (or already selected it), keep row visible so slot warnings display
+      const keepExpandedRamForWarning =
+        category === 'ram' && (rowQty > 1 || currentSelected?.id === item.id);
+      if (onlyCompatible && !compat.compatible && !keepExpandedRamForWarning) continue;
 
       if (category === 'cpu') {
         const cpu = item as CpuComponent;
@@ -484,7 +821,8 @@ export function PartSelectorPanel({
             basePrice,
             pkg
           );
-          const isDiscountedRow = Boolean(cpu.isDiscounted || isUnder10kDiscountedCpu);
+          const isDiscountedRow =
+            finalPrice > 0 && Boolean(cpu.isDiscounted || isUnder10kDiscountedCpu);
 
           if (onlyDiscounted && !isDiscountedRow) continue;
           if (onlyWithinRemaining && remainingBudget !== null) {
@@ -497,15 +835,19 @@ export function PartSelectorPanel({
             rowKey: `${cpu.id}-${pkg}`,
             item: { ...cpu, price: finalPrice, packageType: pkg },
             packageOption: pkg,
+            quantity: 1,
+            unitBasePrice: basePrice,
+            unitDisplayPrice: finalPrice,
             displayPrice: finalPrice,
             isDiscountedRow,
             isBoxedRecommended: pkg === 'Kutulu',
+            unitCompat,
             compat,
           });
         }
       } else {
         const basePrice = fetchedBasePrices[item.id] ?? item.price;
-        const { finalPrice } = calculateEffectivePrice(
+        const { finalPrice: unitFinalPrice } = calculateEffectivePrice(
           category,
           item,
           basePrice,
@@ -513,6 +855,7 @@ export function PartSelectorPanel({
           hasPcBuild,
           extras
         );
+        const totalDisplayPrice = unitFinalPrice * rowQty;
         const promoRate = isExtra ? getExtraPromoDiscountRate(category, hasPcBuild, extras) : 0;
         const promoBadgeLabel =
           isExtra && category === 'gaming-gear'
@@ -528,30 +871,85 @@ export function PartSelectorPanel({
                   ? "1000₺'LİK HEDİYE / İNDİRİM KODU KAZANILDI!"
                   : "KOLTUĞUNU VE EKİPMANINI SEÇ · 1000₺ 'LİK ÜCRETSİZ HEDİYENİ VEYA İNDİRİM KODUNU AL!"
                 : undefined;
-        const isDiscountedRow = Boolean(item.isDiscounted || promoRate > 0);
+        const isDiscountedRow =
+          totalDisplayPrice > 0 && Boolean(item.isDiscounted || promoRate > 0);
 
         if (onlyDiscounted && !isDiscountedRow) continue;
-        if (onlyWithinRemaining && remainingBudget !== null) {
+        if (onlyWithinRemaining && remainingBudget !== null && !keepExpandedRamForWarning) {
           const effectiveAllowance = remainingBudget + (currentSelected?.price ?? 0);
-          if (finalPrice > effectiveAllowance) continue;
+          if (totalDisplayPrice > effectiveAllowance) continue;
         }
-        if (!matchesPriceAndTrust(item, finalPrice)) continue;
+        if (!matchesPriceAndTrust(item, unitFinalPrice)) continue;
 
         rows.push({
           rowKey: item.id,
-          item: { ...item, price: finalPrice },
-          displayPrice: finalPrice,
+          item:
+            category === 'ram'
+              ? { ...(item as RamComponent), price: totalDisplayPrice, quantity: rowQty }
+              : { ...item, price: totalDisplayPrice },
+          quantity: rowQty,
+          unitBasePrice: basePrice,
+          unitDisplayPrice: unitFinalPrice,
+          displayPrice: totalDisplayPrice,
           isDiscountedRow,
           isBoxedRecommended: false,
           promoBadgeLabel,
+          unitCompat,
           compat,
         });
       }
     }
 
     return rows.sort((a, b) => {
-      if (sortBy === 'price-asc') return a.displayPrice - b.displayPrice;
-      if (sortBy === 'price-desc') return b.displayPrice - a.displayPrice;
+      if (columnSort) {
+        const mult = columnSort.dir === 'asc' ? 1 : -1;
+        if (columnSort.key === 'price') {
+          if ((a.unitDisplayPrice > 0) !== (b.unitDisplayPrice > 0)) {
+            return a.unitDisplayPrice > 0 ? -1 : 1;
+          }
+          if (a.unitDisplayPrice !== b.unitDisplayPrice) {
+            return (a.unitDisplayPrice - b.unitDisplayPrice) * mult;
+          }
+        } else {
+          const colIdx = Number(columnSort.key.split('-')[1]);
+          const va = getColumnSortMetric(
+            category,
+            isExtra,
+            a.item,
+            a.packageOption,
+            colIdx
+          );
+          const vb = getColumnSortMetric(
+            category,
+            isExtra,
+            b.item,
+            b.packageOption,
+            colIdx
+          );
+          if (typeof va === 'number' && typeof vb === 'number') {
+            if (va !== vb) return (va - vb) * mult;
+          } else {
+            const cmp = String(va).localeCompare(String(vb), 'tr', {
+              numeric: true,
+              sensitivity: 'base',
+            });
+            if (cmp !== 0) return cmp * mult;
+          }
+          // Secondary stable tie-breaker by unit price
+          if ((a.unitDisplayPrice > 0) !== (b.unitDisplayPrice > 0)) {
+            return a.unitDisplayPrice > 0 ? -1 : 1;
+          }
+          return a.unitDisplayPrice - b.unitDisplayPrice;
+        }
+      }
+
+      if (sortBy === 'price-asc') {
+        if ((a.unitDisplayPrice > 0) !== (b.unitDisplayPrice > 0)) {
+          return a.unitDisplayPrice > 0 ? -1 : 1;
+        }
+        return a.unitDisplayPrice - b.unitDisplayPrice;
+      }
+      if (sortBy === 'price-desc') return b.unitDisplayPrice - a.unitDisplayPrice;
       if (sortBy === 'perf-desc') {
         return b.item.performanceScore - a.item.performanceScore;
       }
@@ -561,10 +959,13 @@ export function PartSelectorPanel({
           getPartTrustMetrics(a.item).reviewCount
         );
       }
-      if (a.compat.compatible !== b.compat.compatible) {
-        return a.compat.compatible ? -1 : 1;
+      if (a.unitCompat.compatible !== b.unitCompat.compatible) {
+        return a.unitCompat.compatible ? -1 : 1;
       }
-      return a.displayPrice - b.displayPrice;
+      if ((a.unitDisplayPrice > 0) !== (b.unitDisplayPrice > 0)) {
+        return a.unitDisplayPrice > 0 ? -1 : 1;
+      }
+      return a.unitDisplayPrice - b.unitDisplayPrice;
     });
   }, [
     items,
@@ -574,6 +975,11 @@ export function PartSelectorPanel({
     onlyAiGaming,
     cpuBrands,
     cpuSeries,
+    cpuSockets,
+    cpuCores,
+    cpuBaseClocks,
+    cpuBoostClocks,
+    cpuL3Caches,
     cpuPackages,
     selectedBrands,
     selectedMbPlatforms,
@@ -582,6 +988,8 @@ export function PartSelectorPanel({
     selectedDdrTypes,
     selectedFormFactors,
     selectedCapacities,
+    selectedRamSpeeds,
+    selectedRamKits,
     selectedGpuVendors,
     selectedCoolerTypes,
     selectedWattRanges,
@@ -598,9 +1006,11 @@ export function PartSelectorPanel({
     remainingBudget,
     currentSelected,
     sortBy,
+    columnSort,
     isExtra,
     hasPcBuild,
     extras,
+    ramQuantities,
   ]);
 
   useEffect(() => {
@@ -646,7 +1056,7 @@ export function PartSelectorPanel({
   }, [evaluatedRows.length, category]);
 
   const filterPillClass = (active: boolean, activeAccent = 'blue') =>
-    `inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer select-none transition-colors ${
+    `h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg border text-xs font-medium cursor-pointer select-none transition-colors whitespace-nowrap ${
       active
         ? activeAccent === 'red'
           ? 'border-[#DC2626] bg-red-50/70 text-[#DC2626]'
@@ -660,7 +1070,7 @@ export function PartSelectorPanel({
     }
     switch (category) {
       case 'cpu':
-        return ['Soket', 'Model / Seri', 'Çekirdek', 'Hız'];
+        return ['Soket', 'Model / Seri', 'Çekirdek', 'Temel Hız', 'Turbo Hız', 'L3 Önbellek'];
       case 'motherboard':
         return ['Soket', 'Yonga / Boyut', 'RAM Tipi', 'RAM Slot'];
       case 'ram':
@@ -678,85 +1088,11 @@ export function PartSelectorPanel({
     }
   }, [category, isExtra, categoryMeta]);
 
-  const getSpecCells = (item: AnyComponent, packageOption?: CpuPackageType): string[] => {
-    if (isExtra) {
-      const ex = item as ExtraComponent;
-      return [ex.specCol1, ex.specCol2, ex.specCol3];
-    }
-    switch (category) {
-      case 'cpu': {
-        const c = item as CpuComponent;
-        return [
-          c.socket,
-          `${c.series}${packageOption ? ` · ${packageOption}` : ''}`,
-          `${c.cores}C/${c.threads}T`,
-          `${c.baseClockGhz.toFixed(1)} / ${c.boostClockGhz.toFixed(1)} GHz`,
-        ];
-      }
-      case 'motherboard': {
-        const m = item as MotherboardComponent;
-        return [
-          m.socket,
-          `${m.chipset} · ${m.formFactor}`,
-          m.memoryType,
-          `${m.memorySlots} Slot`,
-        ];
-      }
-      case 'ram': {
-        const r = item as RamComponent;
-        return [
-          r.memoryType,
-          `${r.capacityGb} GB (${r.modules}x${r.capacityGb / r.modules}GB)`,
-          `${r.speedMhz} MHz · CL${r.casLatency}`,
-          r.modules === 2 ? 'Dual Kanal (2 Adet)' : 'Single Kanal (1 Adet)',
-        ];
-      }
-      case 'gpu': {
-        const g = item as GpuComponent;
-        return [
-          g.chipsetVendor,
-          `${g.vramGb} GB ${g.vramType}`,
-          `${g.tdpWatts}W · ${g.lengthMm} mm`,
-          `${g.recommendedPsuWatts}W`,
-        ];
-      }
-      case 'storage': {
-        const s = item as StorageComponent;
-        const cap = s.capacityGb >= 1000 ? `${s.capacityGb / 1000} TB` : `${s.capacityGb} GB`;
-        return [
-          cap,
-          s.interfaceType,
-          `${s.readSpeedMb} / ${s.writeSpeedMb} MB/s`,
-        ];
-      }
-      case 'psu': {
-        const p = item as PsuComponent;
-        return [
-          `${p.wattage}W`,
-          p.efficiency,
-          p.modular,
-          p.atx3Standard ? 'ATX 3.0+' : 'Standart',
-        ];
-      }
-      case 'cooler': {
-        const cl = item as CoolerComponent;
-        return [
-          cl.coolerType,
-          cl.radiatorMm > 0 ? `${cl.radiatorMm} mm Rad.` : `${cl.heightMm} mm`,
-          `${cl.maxTdpWatts}W TDP`,
-        ];
-      }
-      case 'case': {
-        const cs = item as CaseComponent;
-        return [
-          cs.supportedFormFactors.join(' / '),
-          `${cs.maxGpuLengthMm} mm`,
-          `${cs.maxCoolerHeightMm} / ${cs.maxRadiatorMm} mm`,
-          `${cs.includedFans} Fan`,
-        ];
-      }
-    }
-  };
+  const getSpecCells = (
+    item: AnyComponent,
+    packageOption?: CpuPackageType,
+    quantity = 1
+  ): string[] => extractSpecCells(category, isExtra, item, packageOption, quantity);
 
   const dropdownBtnClass = (active: boolean) =>
     `h-9 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shadow-[0_1px_1px_rgba(0,0,0,0.02)] ${
@@ -793,29 +1129,18 @@ export function PartSelectorPanel({
                 <span>{isFetchingChipset ? 'Çekiliyor...' : mbSyncTarget ?? 'Taranıyor...'}</span>
               </span>
             )}
-            <button
-              type="button"
-              disabled={isMbSyncing}
-              onClick={onSyncAllMotherboards}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-blue-200 bg-blue-50 text-[#1D4ED8] hover:bg-blue-100 disabled:opacity-60 transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`w-3 h-3 ${isMbSyncing ? 'animate-spin' : ''}`} />
-              <span>
-                {isMbSyncing ? 'Çekim Sürüyor' : "Akakçe'den Güncelle"}
-              </span>
-            </button>
           </div>
         )}
       </div>
 
       {/* Horizontal Dropdown Filter Bar Above Özel Filtre + Special Filters Strip */}
-      <div className="px-3.5 py-2.5 bg-[#FAFAFA] border-b border-zinc-200 space-y-2.5">
-        <div
-          ref={filterBarRef}
-          className="p-2 bg-[#F4F6F9] border border-zinc-200/90 rounded-xl flex flex-wrap items-center gap-2"
-        >
-          {/* Wide Search Input */}
-          <div className="relative flex-1 min-w-[230px] sm:min-w-[300px]">
+      <div
+        ref={filterBarRef}
+        className="px-3.5 py-2.5 bg-[#FAFAFA] border-b border-zinc-200 space-y-2.5"
+      >
+        <div className="p-2 bg-[#F4F6F9] border border-zinc-200/90 rounded-xl flex flex-wrap items-center gap-2">
+          {/* Search Input (compact width so category filters stay aligned on one row) */}
+          <div className="relative flex-1 min-w-[165px] sm:min-w-[200px] lg:max-w-[235px]">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -893,7 +1218,7 @@ export function PartSelectorPanel({
             )}
           </div>
 
-          {/* CPU Specific Dropdowns: Seri & Paket Tipi */}
+          {/* CPU Specific Dropdowns: Seri, Soket, Çekirdek, Temel Frekans, Turbo Frekans & Paket Tipi */}
           {category === 'cpu' && (
             <>
               <div className="relative">
@@ -919,6 +1244,126 @@ export function PartSelectorPanel({
                           className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
                         />
                         <span>{series}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'cpu-socket' ? null : 'cpu-socket'))}
+                  className={dropdownBtnClass(cpuSockets.length > 0)}
+                >
+                  <span>Soket{cpuSockets.length > 0 ? ` (${cpuSockets.length})` : ''}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'cpu-socket' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[170px] max-h-[260px] overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {cpuFilterOptions.sockets.map((sock) => (
+                      <label
+                        key={sock}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={cpuSockets.includes(sock)}
+                          onChange={() => toggleInList(cpuSockets, setCpuSockets, sock)}
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{sock}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'cpu-cores' ? null : 'cpu-cores'))}
+                  className={dropdownBtnClass(cpuCores.length > 0)}
+                >
+                  <span>Çekirdek{cpuCores.length > 0 ? ` (${cpuCores.length})` : ''}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'cpu-cores' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[170px] max-h-[260px] overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {cpuFilterOptions.cores.map((coreCount) => (
+                      <label
+                        key={coreCount}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={cpuCores.includes(coreCount)}
+                          onChange={() => toggleInList(cpuCores, setCpuCores, coreCount)}
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{coreCount} Çekirdek</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'cpu-base' ? null : 'cpu-base'))}
+                  className={dropdownBtnClass(cpuBaseClocks.length > 0)}
+                >
+                  <span>
+                    Temel Frekans{cpuBaseClocks.length > 0 ? ` (${cpuBaseClocks.length})` : ''}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'cpu-base' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[170px] max-h-[260px] overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {cpuFilterOptions.baseClocks.map((ghz) => (
+                      <label
+                        key={ghz}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={cpuBaseClocks.includes(ghz)}
+                          onChange={() => toggleInList(cpuBaseClocks, setCpuBaseClocks, ghz)}
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{ghz} GHz</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'cpu-boost' ? null : 'cpu-boost'))}
+                  className={dropdownBtnClass(cpuBoostClocks.length > 0)}
+                >
+                  <span>
+                    Turbo Frekans{cpuBoostClocks.length > 0 ? ` (${cpuBoostClocks.length})` : ''}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'cpu-boost' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[170px] max-h-[260px] overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {cpuFilterOptions.boostClocks.map((ghz) => (
+                      <label
+                        key={ghz}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={cpuBoostClocks.includes(ghz)}
+                          onChange={() => toggleInList(cpuBoostClocks, setCpuBoostClocks, ghz)}
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{ghz} GHz</span>
                       </label>
                     ))}
                   </div>
@@ -1124,52 +1569,135 @@ export function PartSelectorPanel({
             </>
           )}
 
-          {/* RAM Dropdowns */}
+          {/* RAM Separate Dropdowns: RAM Tipi, Kapasite, RAM Hızı, Kit */}
           {category === 'ram' && (
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setOpenDropdown((p) => (p === 'ram-specs' ? null : 'ram-specs'))}
-                className={dropdownBtnClass(
-                  selectedDdrTypes.length > 0 || selectedCapacities.length > 0
+            <>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'ram-type' ? null : 'ram-type'))}
+                  className={dropdownBtnClass(selectedDdrTypes.length > 0)}
+                >
+                  <span>
+                    RAM Tipi{selectedDdrTypes.length > 0 ? ` (${selectedDdrTypes.length})` : ''}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'ram-type' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[160px] bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {['DDR4', 'DDR5'].map((ddr) => (
+                      <label
+                        key={ddr}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedDdrTypes.includes(ddr)}
+                          onChange={() => toggleInList(selectedDdrTypes, setSelectedDdrTypes, ddr)}
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{ddr}</span>
+                      </label>
+                    ))}
+                  </div>
                 )}
-              >
-                <span>RAM Tipi / Kapasite</span>
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
-              </button>
-              {openDropdown === 'ram-specs' && (
-                <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[190px] bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
-                  {['DDR4', 'DDR5'].map((ddr) => (
-                    <label
-                      key={ddr}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedDdrTypes.includes(ddr)}
-                        onChange={() => toggleInList(selectedDdrTypes, setSelectedDdrTypes, ddr)}
-                        className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
-                      />
-                      <span>{ddr}</span>
-                    </label>
-                  ))}
-                  {['16 GB', '32 GB', '64 GB'].map((cap) => (
-                    <label
-                      key={cap}
-                      className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedCapacities.includes(cap)}
-                        onChange={() => toggleInList(selectedCapacities, setSelectedCapacities, cap)}
-                        className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
-                      />
-                      <span>{cap}</span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            </div>
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'ram-cap' ? null : 'ram-cap'))}
+                  className={dropdownBtnClass(selectedCapacities.length > 0)}
+                >
+                  <span>
+                    Kapasite{selectedCapacities.length > 0 ? ` (${selectedCapacities.length})` : ''}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'ram-cap' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[160px] max-h-[260px] overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {ramFilterOptions.capacities.map((cap) => (
+                      <label
+                        key={cap}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedCapacities.includes(cap)}
+                          onChange={() =>
+                            toggleInList(selectedCapacities, setSelectedCapacities, cap)
+                          }
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{cap}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'ram-speed' ? null : 'ram-speed'))}
+                  className={dropdownBtnClass(selectedRamSpeeds.length > 0)}
+                >
+                  <span>
+                    RAM Hızı{selectedRamSpeeds.length > 0 ? ` (${selectedRamSpeeds.length})` : ''}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'ram-speed' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[170px] max-h-[260px] overflow-y-auto bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {ramFilterOptions.speeds.map((spd) => (
+                      <label
+                        key={spd}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedRamSpeeds.includes(spd)}
+                          onChange={() =>
+                            toggleInList(selectedRamSpeeds, setSelectedRamSpeeds, spd)
+                          }
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{spd}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setOpenDropdown((p) => (p === 'ram-kit' ? null : 'ram-kit'))}
+                  className={dropdownBtnClass(selectedRamKits.length > 0)}
+                >
+                  <span>Kit{selectedRamKits.length > 0 ? ` (${selectedRamKits.length})` : ''}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                </button>
+                {openDropdown === 'ram-kit' && (
+                  <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[200px] bg-white border border-zinc-200 rounded-xl shadow-xl p-2 space-y-1">
+                    {ramFilterOptions.kits.map((kit) => (
+                      <label
+                        key={kit}
+                        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-50 text-xs text-zinc-800 cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedRamKits.includes(kit)}
+                          onChange={() => toggleInList(selectedRamKits, setSelectedRamKits, kit)}
+                          className="w-3.5 h-3.5 rounded accent-[#1D4ED8]"
+                        />
+                        <span>{kit}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           )}
 
           {/* GPU Dropdowns */}
@@ -1418,127 +1946,23 @@ export function PartSelectorPanel({
               </div>
             )}
           </div>
-
-          {/* Universal Dropdown: Değerlendirme */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenDropdown((p) => (p === 'rating' ? null : 'rating'))}
-              className={dropdownBtnClass(minRating > 0)}
-            >
-              <span>Değerlendirme</span>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
-            </button>
-            {openDropdown === 'rating' && (
-              <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 z-30 min-w-[190px] bg-white border border-zinc-200 rounded-xl shadow-xl p-1.5 space-y-0.5">
-                {(
-                  [
-                    [0, 'Tüm Puanlar'],
-                    [4.5, '4.5 ★ ve üzeri'],
-                    [4.7, '4.7 ★ ve üzeri'],
-                    [4.8, '4.8 ★ ve üzeri'],
-                  ] as [number, string][]
-                ).map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => {
-                      setMinRating(val);
-                      setOpenDropdown(null);
-                    }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
-                      minRating === val
-                        ? 'bg-blue-50 text-[#1D4ED8] font-semibold'
-                        : 'text-zinc-700 hover:bg-zinc-50'
-                    }`}
-                  >
-                    <span>{label}</span>
-                    {minRating === val && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Universal Dropdown: Stok Durumu */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenDropdown((p) => (p === 'stock' ? null : 'stock'))}
-              className={dropdownBtnClass(stockFilter !== 'all')}
-            >
-              <span>Stok Durumu</span>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
-            </button>
-            {openDropdown === 'stock' && (
-              <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 z-30 min-w-[200px] bg-white border border-zinc-200 rounded-xl shadow-xl p-1.5 space-y-0.5">
-                {(
-                  [
-                    ['all', 'Tümü'],
-                    ['in-stock', 'Yalnızca Stoktakiler'],
-                    ['low-stock', 'Son Stok Fırsatları'],
-                  ] as [StockFilter, string][]
-                ).map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => {
-                      setStockFilter(val);
-                      setOpenDropdown(null);
-                    }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
-                      stockFilter === val
-                        ? 'bg-blue-50 text-[#1D4ED8] font-semibold'
-                        : 'text-zinc-700 hover:bg-zinc-50'
-                    }`}
-                  >
-                    <span>{label}</span>
-                    {stockFilter === val && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Universal Dropdown: Sırala */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenDropdown((p) => (p === 'sort' ? null : 'sort'))}
-              className={dropdownBtnClass(sortBy !== 'recommended')}
-            >
-              <span>Sırala: {SORT_LABELS[sortBy]}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
-            </button>
-            {openDropdown === 'sort' && (
-              <div className="absolute right-0 top-full mt-1.5 z-30 min-w-[200px] bg-white border border-zinc-200 rounded-xl shadow-xl p-1.5 space-y-0.5">
-                {(Object.entries(SORT_LABELS) as [SortOption, string][]).map(([val, label]) => (
-                  <button
-                    key={val}
-                    type="button"
-                    onClick={() => {
-                      setSortBy(val);
-                      setOpenDropdown(null);
-                    }}
-                    className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
-                      sortBy === val
-                        ? 'bg-blue-50 text-[#1D4ED8] font-semibold'
-                        : 'text-zinc-700 hover:bg-zinc-50'
-                    }`}
-                  >
-                    <span>{label}</span>
-                    {sortBy === val && <Check className="w-3.5 h-3.5" />}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Special Filters + Compatibility + Clear */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-500 mr-1">Özel Filtre:</span>
+        {/* Special Filters + Compatibility + Rating / Stock / Sort + Clear */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-zinc-500 mr-0.5">Özel Filtre:</span>
+
+            <label className={filterPillClass(onlyCompatible)}>
+              <input
+                type="checkbox"
+                checked={onlyCompatible}
+                onChange={(e) => setOnlyCompatible(e.target.checked)}
+                className="w-3.5 h-3.5 accent-[#1D4ED8]"
+              />
+              <span>Yalnızca Uyumlular</span>
+            </label>
+
             <label className={filterPillClass(onlyDiscounted, 'red')}>
               <input
                 type="checkbox"
@@ -1558,19 +1982,137 @@ export function PartSelectorPanel({
               />
               <span>Gaming / Yapay Zeka Tavsiye Edilen</span>
             </label>
+
+            {/* Değerlendirme */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenDropdown((p) => (p === 'rating' ? null : 'rating'))}
+                className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shadow-[0_1px_1px_rgba(0,0,0,0.02)] ${
+                  minRating > 0
+                    ? 'border-[#1D4ED8] bg-blue-50/70 text-[#1D4ED8]'
+                    : 'border-zinc-200 bg-white hover:border-zinc-300 text-zinc-800'
+                }`}
+              >
+                <span>Değerlendirme</span>
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+              </button>
+              {openDropdown === 'rating' && (
+                <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[190px] bg-white border border-zinc-200 rounded-xl shadow-xl p-1.5 space-y-0.5">
+                  {(
+                    [
+                      [0, 'Tüm Puanlar'],
+                      [4.5, '4.5 ★ ve üzeri'],
+                      [4.7, '4.7 ★ ve üzeri'],
+                      [4.8, '4.8 ★ ve üzeri'],
+                    ] as [number, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        setMinRating(val);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
+                        minRating === val
+                          ? 'bg-blue-50 text-[#1D4ED8] font-semibold'
+                          : 'text-zinc-700 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      {minRating === val && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Stok Durumu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenDropdown((p) => (p === 'stock' ? null : 'stock'))}
+                className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shadow-[0_1px_1px_rgba(0,0,0,0.02)] ${
+                  stockFilter !== 'all'
+                    ? 'border-[#1D4ED8] bg-blue-50/70 text-[#1D4ED8]'
+                    : 'border-zinc-200 bg-white hover:border-zinc-300 text-zinc-800'
+                }`}
+              >
+                <span>Stok Durumu</span>
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+              </button>
+              {openDropdown === 'stock' && (
+                <div className="absolute left-0 top-full mt-1.5 z-30 min-w-[200px] bg-white border border-zinc-200 rounded-xl shadow-xl p-1.5 space-y-0.5">
+                  {(
+                    [
+                      ['all', 'Tümü'],
+                      ['in-stock', 'Yalnızca Stoktakiler'],
+                      ['low-stock', 'Son Stok Fırsatları'],
+                    ] as [StockFilter, string][]
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        setStockFilter(val);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
+                        stockFilter === val
+                          ? 'bg-blue-50 text-[#1D4ED8] font-semibold'
+                          : 'text-zinc-700 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      {stockFilter === val && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Sırala */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenDropdown((p) => (p === 'sort' ? null : 'sort'))}
+                className={`h-8 px-2.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors shadow-[0_1px_1px_rgba(0,0,0,0.02)] ${
+                  sortBy !== 'recommended'
+                    ? 'border-[#1D4ED8] bg-blue-50/70 text-[#1D4ED8]'
+                    : 'border-zinc-200 bg-white hover:border-zinc-300 text-zinc-800'
+                }`}
+              >
+                <span>Sırala: {SORT_LABELS[sortBy]}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+              </button>
+              {openDropdown === 'sort' && (
+                <div className="absolute right-0 sm:left-0 sm:right-auto top-full mt-1.5 z-30 min-w-[200px] bg-white border border-zinc-200 rounded-xl shadow-xl p-1.5 space-y-0.5">
+                  {(Object.entries(SORT_LABELS) as [SortOption, string][]).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => {
+                        setSortBy(val);
+                        setColumnSort(null);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
+                        sortBy === val
+                          ? 'bg-blue-50 text-[#1D4ED8] font-semibold'
+                          : 'text-zinc-700 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      {sortBy === val && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={onlyCompatible}
-                onChange={(e) => setOnlyCompatible(e.target.checked)}
-                className="w-4 h-4 rounded border-zinc-300 accent-[#1D4ED8]"
-              />
-              <span>Yalnızca uyumlular</span>
-            </label>
-
+          <div className="flex flex-wrap items-center gap-3 ml-auto">
             {remainingBudget !== null && (
               <label className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 cursor-pointer select-none">
                 <input
@@ -1606,7 +2148,7 @@ export function PartSelectorPanel({
           <div className="py-8 px-4 text-center">
             <p className="text-sm font-medium text-zinc-900">
               {isFetchingChipset
-                ? 'Seçili yonga setine ait anakartlar Akakçe’den çekiliyor...'
+                ? 'Seçili yonga setine ait anakartlar senkronize ediliyor...'
                 : 'Seçili filtrelere uygun parça bulunamadı.'}
             </p>
             <p className="text-xs text-zinc-500 mt-1">
@@ -1638,33 +2180,80 @@ export function PartSelectorPanel({
             ref={listScrollRef}
             className="@container max-h-[520px] lg:max-h-[calc(100vh-280px)] min-h-[360px] overflow-y-auto overscroll-auto"
           >
-            {/* Sticky Table Column Header Row */}
+            {/* Sticky Table Column Header Row with Sort Arrows */}
             <div className="hidden @xl:flex items-center gap-3 @3xl:gap-4 px-3.5 @3xl:px-4 py-2 sticky top-0 z-10 bg-zinc-100/95 backdrop-blur-xs border-b border-zinc-200 text-[11.5px] font-semibold text-zinc-600">
-              <div className="flex-1 min-w-0 pl-[76px] sm:pl-[84px]">Ürün Adı</div>
+              <div
+                className={`flex-1 min-w-0 ${
+                  category === 'ram'
+                    ? 'pl-[158px] sm:pl-[174px]'
+                    : 'pl-[124px] sm:pl-[140px]'
+                }`}
+              >
+                Ürün Adı
+              </div>
               <div
                 className={`grid gap-2 @3xl:gap-4 shrink-0 ${
                   category === 'cpu'
-                    ? 'w-[295px] @2xl:w-[355px] @3xl:w-[420px] @4xl:w-[485px] @5xl:w-[560px] grid-cols-[minmax(0,0.85fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_minmax(0,1.2fr)]'
+                    ? 'w-[400px] @2xl:w-[480px] @3xl:w-[560px] @4xl:w-[650px] @5xl:w-[740px] grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_minmax(0,0.85fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]'
                     : specColumns.length === 4
                       ? 'w-[270px] @2xl:w-[330px] @3xl:w-[390px] @4xl:w-[460px] @5xl:w-[540px] grid-cols-4'
                       : 'w-[220px] @2xl:w-[270px] @3xl:w-[320px] @4xl:w-[380px] @5xl:w-[450px] grid-cols-3'
                 }`}
               >
                 {specColumns.map((col, idx) => {
-                  const alignClass =
-                    category === 'cpu'
-                      ? idx === 2 || idx === 3
-                        ? 'text-center'
-                        : 'text-left'
-                      : '';
+                  const colKey = `col-${idx}` as ColumnSortKey;
+                  const isActiveCol = columnSort?.key === colKey;
+                  const justifyClass =
+                    category === 'cpu' && (idx === 2 || idx === 3 || idx === 4 || idx === 5)
+                      ? 'justify-center'
+                      : 'justify-start';
                   return (
-                    <span key={col} className={`truncate ${alignClass}`}>
-                      {col}
-                    </span>
+                    <button
+                      key={col}
+                      type="button"
+                      onClick={() => toggleColumnSort(colKey)}
+                      title={`${col} sütununa göre artan/azalan sırala`}
+                      className={`inline-flex items-center gap-1 min-w-0 ${justifyClass} cursor-pointer select-none transition-colors ${
+                        isActiveCol ? 'text-[#1D4ED8]' : 'text-zinc-600 hover:text-zinc-950'
+                      }`}
+                    >
+                      <span className="truncate">{col}</span>
+                      {isActiveCol ? (
+                        columnSort.dir === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" />
+                        )
+                      ) : (
+                        <ArrowUpDown className="w-3 h-3 shrink-0 text-zinc-400" />
+                      )}
+                    </button>
                   );
                 })}
               </div>
-              <div className="w-44 sm:w-48 shrink-0 text-right pr-1">Stok, Fiyat &amp; Kupon</div>
+              <div className="w-44 sm:w-48 shrink-0 flex justify-end pr-1">
+                <button
+                  type="button"
+                  onClick={() => toggleColumnSort('price')}
+                  title="Fiyata göre artan/azalan sırala"
+                  className={`inline-flex items-center gap-1 cursor-pointer select-none transition-colors ${
+                    columnSort?.key === 'price'
+                      ? 'text-[#1D4ED8]'
+                      : 'text-zinc-600 hover:text-zinc-950'
+                  }`}
+                >
+                  <span>Stok, Fiyat &amp; Kupon</span>
+                  {columnSort?.key === 'price' ? (
+                    columnSort.dir === 'asc' ? (
+                      <ArrowUp className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" />
+                    ) : (
+                      <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" />
+                    )
+                  ) : (
+                    <ArrowUpDown className="w-3 h-3 shrink-0 text-zinc-400" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <div className="divide-y divide-zinc-200">
@@ -1673,6 +2262,9 @@ export function PartSelectorPanel({
                   rowKey,
                   item,
                   packageOption,
+                  quantity,
+                  unitBasePrice,
+                  unitDisplayPrice,
                   displayPrice,
                   isDiscountedRow,
                   isBoxedRecommended,
@@ -1686,8 +2278,11 @@ export function PartSelectorPanel({
                       (!(currentSelected as CpuComponent).packageType &&
                         packageOption === 'Kutusuz'));
 
-                  const trust = getPartTrustMetrics(item);
-                  const cells = getSpecCells(item, packageOption);
+                  const trust = getPartTrustMetrics({
+                    ...item,
+                    price: unitDisplayPrice,
+                  });
+                  const cells = getSpecCells(item, packageOption, quantity);
                   const hasTopBadges =
                     isDiscountedRow ||
                     isBoxedRecommended ||
@@ -1698,6 +2293,7 @@ export function PartSelectorPanel({
                     <div
                       key={rowKey}
                       onClick={() => onSelect(category, item, false)}
+                      onDoubleClick={() => onSelect(category, item, true)}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
@@ -1714,17 +2310,70 @@ export function PartSelectorPanel({
                             : 'bg-zinc-50/60 hover:bg-zinc-100/60'
                       }`}
                     >
-                      {/* Left: Checkbox + Akakce Thumbnail + Top Badges + Brand & Model + Trust Line */}
-                      <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                      {/* Left: [RAM Sayı/Adet] + Checkbox + Product Thumbnail + Top Badges + Brand & Model + Trust Line */}
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        {category === 'ram' && (
+                          <div
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onClick={(e) => e.stopPropagation()}
+                            onDoubleClick={(e) => e.stopPropagation()}
+                            className="flex flex-col items-center shrink-0 select-none"
+                          >
+                            <span className="text-[8.5px] font-semibold uppercase tracking-wider text-zinc-400 leading-none mb-0.5">
+                              Adet
+                            </span>
+                            <div className="flex flex-col items-center w-6 border border-zinc-300 rounded-md bg-white overflow-hidden shadow-[0_1px_1px_rgba(0,0,0,0.02)]">
+                              <button
+                                type="button"
+                                disabled={quantity >= 4}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRamQuantityChange(
+                                    item as RamComponent,
+                                    quantity + 1,
+                                    unitDisplayPrice
+                                  );
+                                }}
+                                aria-label={`${item.brand} ${item.model} adet artır`}
+                                className="w-6 h-5 flex items-center justify-center text-xs font-bold text-zinc-700 hover:bg-zinc-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer leading-none"
+                              >
+                                +
+                              </button>
+                              <span
+                                aria-label="RAM Adet"
+                                className="w-6 h-5 flex items-center justify-center border-y border-zinc-200 bg-zinc-50/70 text-[11px] font-mono-tabular font-semibold text-zinc-950 leading-none"
+                              >
+                                {quantity}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={quantity <= 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleRamQuantityChange(
+                                    item as RamComponent,
+                                    quantity - 1,
+                                    unitDisplayPrice
+                                  );
+                                }}
+                                aria-label={`${item.brand} ${item.model} adet azalt`}
+                                className="w-6 h-5 flex items-center justify-center text-xs font-bold text-zinc-700 hover:bg-zinc-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer leading-none"
+                              >
+                                −
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
                         <button
                           type="button"
                           aria-label={`${item.brand} ${item.model} seç ve sonraki parçaya geç`}
                           aria-pressed={isSelected}
                           onClick={(e) => {
                             e.stopPropagation();
-                            onSelect(category, item, !isExtra);
+                            onSelect(category, item, true);
                           }}
-                          className={`mt-1 w-4.5 h-4.5 rounded border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                          className={`w-4.5 h-4.5 rounded border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                             isSelected
                               ? 'bg-[#1D4ED8] border-[#1D4ED8] text-white'
                               : 'bg-white border-zinc-300 hover:border-[#1D4ED8] hover:ring-2 hover:ring-blue-100'
@@ -1733,7 +2382,11 @@ export function PartSelectorPanel({
                           {isSelected && <Check className="w-3 h-3" strokeWidth={2.5} />}
                         </button>
 
-                        <ProductThumbnail item={item} size="md" />
+                        <ProductThumbnail
+                          item={item}
+                          size="2xl"
+                          frameless
+                        />
 
                         <div className="min-w-0 flex-1">
                           {hasTopBadges && (
@@ -1775,8 +2428,11 @@ export function PartSelectorPanel({
                                   : 'font-product text-[13.5px]'
                               }`}
                             >
-                              {item.model}
-                              {packageOption ? ` (${packageOption})` : ''}
+                              <ProductModelText
+                                model={item.model}
+                                packageOption={packageOption}
+                                isFlagshipSerif={trust.isFlagshipSerif}
+                              />
                             </span>
                           </div>
 
@@ -1819,7 +2475,7 @@ export function PartSelectorPanel({
                                 <span>
                                   {notifiedRows[rowKey]
                                     ? 'Stok Bildirilecek ✓'
-                                    : 'Tükendi — Bildir'}
+                                    : 'Stok Tükendi — Bildir'}
                                 </span>
                               </button>
                             )}
@@ -1876,6 +2532,19 @@ export function PartSelectorPanel({
                                   </span>
                                 </div>
                               </div>
+                            ) : compat.warnings[0].includes('adedi 2 yapın') ? (
+                              <div className="mt-1 flex items-start gap-1.5 text-[11px] leading-snug">
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#D97706] mt-0.5" />
+                                <div className="flex flex-col leading-snug">
+                                  <span className="font-medium text-[#B45309]">
+                                    Tek kanal (1 adet):
+                                  </span>
+                                  <span className="font-medium text-[#B45309]">
+                                    Çift kanal için adedi{' '}
+                                    <strong className="text-[#DC2626] font-bold">2</strong> yapın!
+                                  </span>
+                                </div>
+                              </div>
                             ) : (
                               <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-[#B45309]">
                                 <AlertTriangle className="w-3 h-3 shrink-0" />
@@ -1890,7 +2559,7 @@ export function PartSelectorPanel({
                       <div
                         className={`hidden @xl:grid gap-2 @3xl:gap-4 shrink-0 text-xs text-zinc-700 ${
                           category === 'cpu'
-                            ? 'w-[295px] @2xl:w-[355px] @3xl:w-[420px] @4xl:w-[485px] @5xl:w-[560px] grid-cols-[minmax(0,0.85fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_minmax(0,1.2fr)]'
+                            ? 'w-[400px] @2xl:w-[480px] @3xl:w-[560px] @4xl:w-[650px] @5xl:w-[740px] grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_minmax(0,0.85fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]'
                             : cells.length === 4
                               ? 'w-[270px] @2xl:w-[330px] @3xl:w-[390px] @4xl:w-[460px] @5xl:w-[540px] grid-cols-4'
                               : 'w-[220px] @2xl:w-[270px] @3xl:w-[320px] @4xl:w-[380px] @5xl:w-[450px] grid-cols-3'
@@ -1899,7 +2568,7 @@ export function PartSelectorPanel({
                         {cells.map((val, idx) => {
                           const alignClass =
                             category === 'cpu'
-                              ? idx === 2 || idx === 3
+                              ? idx === 2 || idx === 3 || idx === 4 || idx === 5
                                 ? 'text-center'
                                 : 'text-left'
                               : '';
@@ -1921,8 +2590,9 @@ export function PartSelectorPanel({
                           itemId={item.id}
                           brand={item.brand}
                           model={item.model}
-                          basePrice={fetchedBasePrices[item.id] ?? item.price}
+                          basePrice={unitBasePrice * quantity}
                           displayPrice={displayPrice}
+                          quantity={quantity}
                           stockState={trust.stockState}
                           stockCount={trust.stockCount}
                           isSelected={isSelected}

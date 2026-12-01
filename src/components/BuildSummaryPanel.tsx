@@ -11,13 +11,21 @@ import {
 } from 'lucide-react';
 import { CATEGORY_META } from '../data/catalog';
 import { EXTRA_CATEGORY_META, getExtraPromoDiscountRate } from '../data/peripheralsCatalog';
-import { AnyCategory, BuildEvaluation, ExtraCategory, ExtraSelections, PcBuild } from '../types/pc';
+import {
+  AnyCategory,
+  BuildEvaluation,
+  CpuComponent,
+  ExtraCategory,
+  ExtraSelections,
+  PcBuild,
+} from '../types/pc';
 import { formatTry } from '../utils/format';
 import {
   FREE_SHIPPING_THRESHOLD_TRY,
   getAnchoredOriginalPrice,
   getPartTrustMetrics,
 } from '../utils/pricing';
+import { ProductModelText } from './ProductModelText';
 
 interface BuildSummaryPanelProps {
   build: PcBuild;
@@ -88,7 +96,7 @@ export function BuildSummaryPanel({
   const { anchoredListTotal, totalSavings } = CATEGORY_META.reduce(
     (acc, cat) => {
       const part = build[cat.key];
-      if (!part) return acc;
+      if (!part || part.price <= 0) return acc;
       const isDisc = Boolean(part.isDiscounted || (cat.key === 'cpu' && part.price < 10000));
       const anchor = getAnchoredOriginalPrice(part.price, isDisc);
       if (anchor && anchor > part.price) {
@@ -152,7 +160,9 @@ export function BuildSummaryPanel({
               </span>
             )}
             <span className="text-2xl font-price-regular tracking-tight text-zinc-950">
-              {formatTry(combinedTotalPrice)}
+              {evaluation.selectedCount > 0 && combinedTotalPrice === 0
+                ? 'Teklif Al'
+                : formatTry(combinedTotalPrice)}
             </span>
           </div>
         </div>
@@ -233,6 +243,8 @@ export function BuildSummaryPanel({
         <ul className="space-y-1">
           {CATEGORY_META.map((cat) => {
             const item = build[cat.key];
+            const qty =
+              cat.key === 'ram' && item ? Math.max(1, (item as { quantity?: number }).quantity ?? 1) : 1;
             return (
               <li key={cat.key}>
                 <button
@@ -242,10 +254,26 @@ export function BuildSummaryPanel({
                 >
                   <span className="text-zinc-500 shrink-0">{cat.shortLabel}</span>
                   <span className="truncate flex-1 text-right font-medium text-zinc-900">
-                    {item ? `${item.brand} ${item.model}` : '—'}
+                    {item ? (
+                      <>
+                        {qty > 1 ? `${qty}× ` : ''}
+                        {item.brand}{' '}
+                        <ProductModelText
+                          model={item.model}
+                          packageOption={
+                            cat.key === 'cpu'
+                              ? (item as CpuComponent).packageType
+                              : undefined
+                          }
+                          smallClassName="text-[10.5px] font-normal text-zinc-500"
+                        />
+                      </>
+                    ) : (
+                      '—'
+                    )}
                   </span>
                   <span className="font-price-regular text-zinc-700 shrink-0 w-20 text-right">
-                    {item ? formatTry(item.price) : '—'}
+                    {item ? (item.price > 0 ? formatTry(item.price) : 'Teklif Al') : '—'}
                   </span>
                 </button>
               </li>
@@ -273,12 +301,12 @@ export function BuildSummaryPanel({
                       {item.brand} {item.model}
                     </span>
                     <span className="font-price-regular text-zinc-700 shrink-0 w-20 text-right">
-                      {rate > 0 && (
+                      {rate > 0 && effectivePrice > 0 && (
                         <span className="text-[9.5px] text-[#DC2626] font-bold mr-1">
                           -%{Math.round(rate * 100)}
                         </span>
                       )}
-                      {formatTry(effectivePrice)}
+                      {effectivePrice > 0 ? formatTry(effectivePrice) : 'Teklif Al'}
                     </span>
                   </button>
                 </li>

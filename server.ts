@@ -1,14 +1,21 @@
 import 'dotenv/config';
+import { execFile } from 'child_process';
+import dns from 'dns';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { promisify } from 'util';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import {
   ALL_COMPONENTS,
   MOTHERBOARDS,
+  RAMS,
 } from './src/data/catalog.ts';
+import { EXTRA_COMPONENTS } from './src/data/peripheralsCatalog.ts';
+
+dns.setDefaultResultOrder('ipv4first');
 import { getPlatformBySocket } from './src/data/chipsetTaxonomy.ts';
 import { MotherboardComponent, SocketType } from './src/types/pc.ts';
 import {
@@ -18,6 +25,7 @@ import {
   extractAkakcePrId,
   parseAkakceMotherboardsFromHtml,
 } from './src/utils/akakceMotherboardParser.ts';
+import { parseAkakceRamsFromHtml } from './src/utils/akakceRamParser.ts';
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -33,8 +41,8 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
-const REQUEST_GAP_MS = 2500; // Single serialized pacing avoids Cloudflare 429
-const CF_COOLDOWN_MS = 32000;
+const REQUEST_GAP_MS = 3000; // Single serialized pacing avoids Cloudflare 429
+const CF_COOLDOWN_MS = 35000;
 const MB_CACHE_FILE = '/tmp/akakce_motherboards_cache.json';
 
 interface CachedLookup {
@@ -63,7 +71,9 @@ function buildSearchUrl(query: string): string {
   return `https://www.akakce.com/arama/?q=${encodeURIComponent(query)}`;
 }
 
-for (const item of ALL_COMPONENTS) {
+const ALL_TRACKED_COMPONENTS = [...ALL_COMPONENTS, ...EXTRA_COMPONENTS];
+
+for (const item of ALL_TRACKED_COMPONENTS) {
   latestBasePrices[item.id] = item.price;
   latestProductLinks[item.id] =
     item.akakceUrl || buildSearchUrl(`${item.brand} ${item.model}`);
@@ -73,6 +83,12 @@ for (const mb of MOTHERBOARDS) {
   liveMotherboardsById.set(mb.id, { ...mb });
   const prId = mb.akakceUrl ? extractAkakcePrId(mb.akakceUrl) : null;
   if (prId) mbIdByPrId.set(prId, mb.id);
+}
+
+const ramIdByPrId = new Map<string, string>();
+for (const ram of RAMS) {
+  const prId = ram.akakceUrl ? extractAkakcePrId(ram.akakceUrl) : null;
+  if (prId) ramIdByPrId.set(prId, ram.id);
 }
 
 function loadMotherboardCacheFromDisk(): void {
@@ -221,37 +237,96 @@ async function drainAkakceQueue(): Promise<void> {
   }
 }
 
+const execFileAsync = promisify(execFile);
+const AKAKCE_COOKIE_JAR = '/tmp/akakce_server_cookies.txt';
+
+async function fetchHtmlViaJina(url: string): Promise<string | null> {
+  try {
+    const jinaUrl = `https://r.jina.ai/${url}`;
+    const { stdout } = await execFileAsync(
+      'curl',
+      ['-sS', '-L', '--max-time', '20', '-H', 'X-Return-Format: html', jinaUrl],
+      { maxBuffer: 10 * 1024 * 1024, timeout: 22000 }
+    );
+    if (
+      stdout &&
+      stdout.length > 5000 &&
+      !stdout.includes('Just a moment') &&
+      !stdout.includes('Attention Required!') &&
+      !stdout.includes('Sorry, you have been blocked')
+    ) {
+      return stdout;
+    }
+  } catch {
+    // ignore fallback fetch errors
+  }
+  return null;
+}
+
 async function fetchAkakceHtml(
   url: string,
   priority: 1 | 2
 ): Promise<{ html: string | null; status: number; rateLimited: boolean }> {
   return enqueueAkakceRequest(priority, async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Accept-Language': 'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7',
-        },
-      });
-      const html = await response.text();
-      const isCf = response.status === 429 || html.includes('Just a moment');
-      if (isCf) {
+      const { stdout } = await execFileAsync(
+        'curl',
+        [
+          '-sS',
+          '-L',
+          '--max-time',
+          '12',
+          '-b',
+          AKAKCE_COOKIE_JAR,
+          '-c',
+          AKAKCE_COOKIE_JAR,
+          '-A',
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          '-H',
+          'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          '-H',
+          'Accept-Language: tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7',
+          '-w',
+          '\n__HTTP_CODE__:%{http_code}',
+          url,
+        ],
+        { maxBuffer: 8 * 1024 * 1024, timeout: 14000 }
+      );
+
+      const markerIdx = stdout.lastIndexOf('__HTTP_CODE__:');
+      const html = markerIdx >= 0 ? stdout.slice(0, markerIdx) : stdout;
+      const status =
+        markerIdx >= 0
+          ? parseInt(stdout.slice(markerIdx + '__HTTP_CODE__:'.length).trim(), 10) || 0
+          : 200;
+
+      const isBlocked =
+        status === 429 ||
+        status === 403 ||
+        html.includes('Just a moment') ||
+        html.includes('Attention Required!') ||
+        html.includes('Sorry, you have been blocked');
+
+      if (!isBlocked && status >= 200 && status < 400 && html) {
+        return { html, status, rateLimited: false };
+      }
+
+      const fallbackHtml = await fetchHtmlViaJina(url);
+      if (fallbackHtml) {
+        return { html: fallbackHtml, status: 200, rateLimited: false };
+      }
+
+      if (isBlocked) {
         rateLimitedUntil = Date.now() + CF_COOLDOWN_MS;
-        return { html: null, status: response.status, rateLimited: true };
+        return { html: null, status, rateLimited: true };
       }
-      if (!response.ok) {
-        return { html: null, status: response.status, rateLimited: false };
-      }
-      return { html, status: response.status, rateLimited: false };
+      return { html: null, status, rateLimited: false };
     } catch {
+      const fallbackHtml = await fetchHtmlViaJina(url);
+      if (fallbackHtml) {
+        return { html: fallbackHtml, status: 200, rateLimited: false };
+      }
       return { html: null, status: 0, rateLimited: false };
-    } finally {
-      clearTimeout(timer);
     }
   });
 }
@@ -338,7 +413,54 @@ async function fetchProductPagePrice(
     return { price: parsedPrice, link: productUrl };
   }
 
+  // If page loaded cleanly without rate-limit but has no active price box, item is out of stock (0)
+  if (!html.includes('Just a moment') && html.includes('<h1')) {
+    lookupCache.set(productUrl, {
+      price: 0,
+      link: productUrl,
+      timestamp: Date.now(),
+    });
+    return { price: 0, link: productUrl };
+  }
+
   return { price: cached?.price ?? fallbackPrice, link: productUrl };
+}
+
+async function syncRamPricesSilently(): Promise<void> {
+  const sections: Array<{
+    baseSlug: string;
+    memoryType?: 'DDR4' | 'DDR5';
+    maxPages: number;
+  }> = [
+    { baseSlug: '/ram/pc-ram', maxPages: 30 },
+    { baseSlug: '/ram/ddr5', memoryType: 'DDR5', maxPages: 12 },
+  ];
+
+  for (const section of sections) {
+    for (let page = 1; page <= section.maxPages; page++) {
+      const url =
+        page === 1
+          ? `https://www.akakce.com${section.baseSlug}.html`
+          : `https://www.akakce.com${section.baseSlug},${page}.html`;
+      const { html, rateLimited } = await fetchAkakceHtml(url, 2);
+      if (rateLimited || !html) break;
+
+      const parsed = parseAkakceRamsFromHtml(html, section.memoryType);
+      for (const ram of parsed) {
+        const prId = ram.akakceUrl ? extractAkakcePrId(ram.akakceUrl) : null;
+        const targetId = (prId && ramIdByPrId.get(prId)) || ram.id;
+        if (latestBasePrices[targetId] !== undefined && ram.price > 0) {
+          latestBasePrices[targetId] = ram.price;
+          if (ram.akakceUrl && !latestProductLinks[targetId]) {
+            latestProductLinks[targetId] = ram.akakceUrl;
+          }
+        }
+      }
+
+      const nextPageMarker = `${section.baseSlug},${page + 1}.html`;
+      if (!html.includes(nextPageMarker)) break;
+    }
+  }
 }
 
 async function refreshAllPricesInBackground(): Promise<void> {
@@ -346,8 +468,19 @@ async function refreshAllPricesInBackground(): Promise<void> {
   isRefreshing = true;
 
   try {
-    for (const item of ALL_COMPONENTS) {
-      if (!item.akakceUrl || item.id.startsWith('akakce-mb-') || item.akakceUrl.includes('/arama/')) continue;
+    // Silently refresh RAM prices from Akakçe category listings every 5 minutes (images stay cached locally)
+    await syncRamPricesSilently();
+
+    // Only synchronize non-seeded individual product prices in the background every 5 minutes
+    for (const item of ALL_TRACKED_COMPONENTS) {
+      if (
+        !item.akakceUrl ||
+        item.id.startsWith('akakce-mb-') ||
+        item.id.startsWith('akakce-ram-') ||
+        item.akakceUrl.includes('/arama/')
+      ) {
+        continue;
+      }
       const { price, link } = await fetchProductPagePrice(item.akakceUrl, item.price, true, 2);
       if (price !== null) {
         latestBasePrices[item.id] = price;
@@ -475,7 +608,7 @@ async function syncAllMotherboardsInBackground(forceRefresh = false): Promise<vo
           ? 'https://www.akakce.com/anakart.html'
           : `https://www.akakce.com/anakart,${page}.html`;
       if (!forceRefresh && syncedUrls.has(url)) continue;
-      currentSyncTarget = `Akakçe Anakart Sayfa ${page}`;
+      currentSyncTarget = `Senkronizasyon · Anakart Sayfa ${page}`;
       const res = await crawlMotherboardUrl(url, undefined, 2);
       if (res.parsedCount === 0 && !res.rateLimited) break;
     }
@@ -596,11 +729,11 @@ async function startServer() {
     const forceLive = req.query.live === '1';
 
     const matchedById = id
-      ? ALL_COMPONENTS.find((c) => c.id === id) ?? liveMotherboardsById.get(id)
+      ? ALL_TRACKED_COMPONENTS.find((c) => c.id === id) ?? liveMotherboardsById.get(id)
       : undefined;
     const matchedByQuery =
       !matchedById && q
-        ? ALL_COMPONENTS.find(
+        ? ALL_TRACKED_COMPONENTS.find(
             (c) => `${c.brand} ${c.model}`.toLowerCase() === q.trim().toLowerCase()
           ) ??
           Array.from(liveMotherboardsById.values()).find(
@@ -657,6 +790,126 @@ async function startServer() {
       link: buildSearchUrl(q),
       live: false,
     });
+  });
+
+  app.get('/api/export-project.zip', async (_req, res) => {
+    const zipOutputPath = '/tmp/parcakur-proje.zip';
+    const pyScript = [
+      'import os, zipfile',
+      'root = os.getcwd()',
+      'out_path = "/tmp/parcakur-proje.zip"',
+      'exclude_dirs = {"node_modules", "dist", ".git", "coverage", "build"}',
+      'exclude_files = {"firebase-applet-config.json", "bun.lock"}',
+      'with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zf:',
+      '    for dirpath, dirnames, filenames in os.walk(root):',
+      '        rel_dir = os.path.relpath(dirpath, root)',
+      '        if rel_dir == ".": rel_dir = ""',
+      '        dirnames[:] = [d for d in dirnames if d not in exclude_dirs and not (rel_dir == "public/assets" and d == "aistudio")]',
+      '        for fn in filenames:',
+      '            if fn in exclude_files or fn.endswith(".zip") or (fn.startswith(".env") and fn != ".env.example"):',
+      '                continue',
+      '            full_path = os.path.join(dirpath, fn)',
+      '            arcname = os.path.join(rel_dir, fn) if rel_dir else fn',
+      '            zf.write(full_path, arcname)',
+    ].join('\n');
+
+    try {
+      await execFileAsync('python3', ['-c', pyScript], { cwd: __dirname, timeout: 20000 });
+      if (!fs.existsSync(zipOutputPath)) {
+        res.status(500).json({ error: 'ZIP arşivi oluşturulamadı.' });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/zip');
+      res.setHeader('Content-Disposition', 'attachment; filename="parcakur-proje.zip"');
+      res.sendFile(zipOutputPath);
+    } catch {
+      res.status(500).json({ error: 'ZIP arşivi hazırlanırken bir hata oluştu.' });
+    }
+  });
+
+  app.get('/api/export-project.json', async (_req, res) => {
+    const jsonOutputPath = '/tmp/parcakur-proje.json';
+    const pyScript = [
+      'import os, json',
+      'root = os.getcwd()',
+      'out_path = "/tmp/parcakur-proje.json"',
+      'exclude_dirs = {"node_modules", "dist", ".git", "coverage", "build"}',
+      'exclude_files = {"firebase-applet-config.json", "bun.lock"}',
+      'files_list = []',
+      'for dirpath, dirnames, filenames in os.walk(root):',
+      '    rel_dir = os.path.relpath(dirpath, root)',
+      '    if rel_dir == ".": rel_dir = ""',
+      '    dirnames[:] = [d for d in dirnames if d not in exclude_dirs and not (rel_dir == "public/assets" and d == "aistudio")]',
+      '    for fn in filenames:',
+      '        if fn in exclude_files or fn.endswith(".zip") or fn.endswith(".tar.gz") or (fn.startswith(".env") and fn != ".env.example"):',
+      '            continue',
+      '        full_path = os.path.join(dirpath, fn)',
+      '        arcname = os.path.join(rel_dir, fn) if rel_dir else fn',
+      '        try:',
+      '            with open(full_path, "r", encoding="utf-8") as f:',
+      '                content = f.read()',
+      '            files_list.append({"path": arcname, "content": content})',
+      '        except Exception:',
+      '            pass',
+      'meta = {}',
+      'if os.path.exists("metadata.json"):',
+      '    try:',
+      '        with open("metadata.json", "r", encoding="utf-8") as f:',
+      '            meta = json.load(f)',
+      '    except Exception:',
+      '        pass',
+      'bundle = {"name": meta.get("name", "ParçaKur"), "description": meta.get("description", ""), "files": files_list}',
+      'with open(out_path, "w", encoding="utf-8") as f:',
+      '    json.dump(bundle, f, ensure_ascii=False, indent=2)',
+    ].join('\n');
+
+    try {
+      await execFileAsync('python3', ['-c', pyScript], { cwd: __dirname, timeout: 20000 });
+      if (!fs.existsSync(jsonOutputPath)) {
+        res.status(500).json({ error: 'JSON dosyası oluşturulamadı.' });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Content-Disposition', 'attachment; filename="parcakur-proje.json"');
+      res.sendFile(jsonOutputPath);
+    } catch {
+      res.status(500).json({ error: 'JSON dosyası hazırlanırken bir hata oluştu.' });
+    }
+  });
+
+  app.get('/api/export-project.tar.gz', async (_req, res) => {
+    const tgzOutputPath = '/tmp/parcakur-proje.tar.gz';
+    const pyScript = [
+      'import os, tarfile',
+      'root = os.getcwd()',
+      'out_path = "/tmp/parcakur-proje.tar.gz"',
+      'exclude_dirs = {"node_modules", "dist", ".git", "coverage", "build"}',
+      'exclude_files = {"firebase-applet-config.json", "bun.lock"}',
+      'with tarfile.open(out_path, "w:gz") as tar:',
+      '    for dirpath, dirnames, filenames in os.walk(root):',
+      '        rel_dir = os.path.relpath(dirpath, root)',
+      '        if rel_dir == ".": rel_dir = ""',
+      '        dirnames[:] = [d for d in dirnames if d not in exclude_dirs and not (rel_dir == "public/assets" and d == "aistudio")]',
+      '        for fn in filenames:',
+      '            if fn in exclude_files or fn.endswith(".zip") or fn.endswith(".tar.gz") or (fn.startswith(".env") and fn != ".env.example"):',
+      '                continue',
+      '            full_path = os.path.join(dirpath, fn)',
+      '            arcname = os.path.join(rel_dir, fn) if rel_dir else fn',
+      '            tar.add(full_path, arcname)',
+    ].join('\n');
+
+    try {
+      await execFileAsync('python3', ['-c', pyScript], { cwd: __dirname, timeout: 20000 });
+      if (!fs.existsSync(tgzOutputPath)) {
+        res.status(500).json({ error: 'TAR.GZ arşivi oluşturulamadı.' });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/gzip');
+      res.setHeader('Content-Disposition', 'attachment; filename="parcakur-proje.tar.gz"');
+      res.sendFile(tgzOutputPath);
+    } catch {
+      res.status(500).json({ error: 'TAR.GZ arşivi hazırlanırken bir hata oluştu.' });
+    }
   });
 
   app.post('/api/rabai/chat', async (req, res) => {
@@ -781,12 +1034,12 @@ async function startServer() {
   });
 
   setTimeout(() => {
-    void syncAllMotherboardsInBackground(false);
-  }, 2500);
-
-  setTimeout(() => {
     void refreshAllPricesInBackground();
   }, 15000);
+
+  setTimeout(() => {
+    void syncAllMotherboardsInBackground(false);
+  }, 30000);
 
   setInterval(() => {
     void refreshAllPricesInBackground();

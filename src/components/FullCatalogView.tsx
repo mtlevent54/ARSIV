@@ -22,9 +22,9 @@ import {
   checkCandidateCompatibility,
   matchesMemoryPreference,
 } from '../utils/compatibility';
-import { formatTry } from '../utils/format';
 import { calculateEffectivePrice, getPartTrustMetrics } from '../utils/pricing';
 import { PriceCouponBox } from './PriceCouponBox';
+import { ProductModelText } from './ProductModelText';
 import { ProductThumbnail } from './ProductThumbnail';
 
 interface FullCatalogViewProps {
@@ -94,7 +94,8 @@ export function FullCatalogView({
           base,
           item.category === 'cpu' ? (item as CpuComponent).packageType : undefined
         );
-        const isDiscountedRow = Boolean(item.isDiscounted || isUnder10kDiscountedCpu);
+        const isDiscountedRow =
+          finalPrice > 0 && Boolean(item.isDiscounted || isUnder10kDiscountedCpu);
         return {
           item: { ...item, price: finalPrice },
           displayPrice: finalPrice,
@@ -103,7 +104,9 @@ export function FullCatalogView({
         };
       })
       .filter(({ isDiscountedRow }) => (onlyDiscounted ? isDiscountedRow : true))
-      .filter(({ displayPrice }) => (maxPrice !== null ? displayPrice <= maxPrice : true))
+      .filter(({ displayPrice }) =>
+        maxPrice !== null ? displayPrice > 0 && displayPrice <= maxPrice : true
+      )
       .filter(({ item }) => {
         if (!search.trim()) return true;
         const q = search.toLowerCase();
@@ -113,7 +116,13 @@ export function FullCatalogView({
           item.specsSummary.toLowerCase().includes(q)
         );
       })
-      .filter(({ compat }) => (onlyCompatible ? compat.compatible : true));
+      .filter(({ compat }) => (onlyCompatible ? compat.compatible : true))
+      .sort((a, b) => {
+        if ((a.displayPrice > 0) !== (b.displayPrice > 0)) {
+          return a.displayPrice > 0 ? -1 : 1;
+        }
+        return 0;
+      });
   }, [
     allComponents,
     selectedCategory,
@@ -318,7 +327,7 @@ export function FullCatalogView({
           className="bg-white border border-zinc-200 rounded-xl overflow-hidden max-h-[620px] xl:max-h-[660px] overflow-y-auto overscroll-auto"
         >
           <div className="hidden md:flex items-center gap-4 px-4 py-2 sticky top-0 z-10 bg-zinc-100/95 backdrop-blur-xs border-b border-zinc-200 text-[11.5px] font-semibold text-zinc-600">
-            <div className="flex-1 min-w-0 pl-[60px] sm:pl-[68px]">Ürün Adı &amp; Değerlendirme</div>
+            <div className="flex-1 min-w-0 pl-[108px] sm:pl-[124px]">Ürün Adı &amp; Değerlendirme</div>
             <div className="md:w-[340px] xl:w-[460px] shrink-0">Teknik Özellikler</div>
             <div className="w-28 shrink-0 text-center">İşlem</div>
             <div className="w-44 sm:w-48 shrink-0 text-right pr-1">Stok, Fiyat &amp; Kupon</div>
@@ -339,8 +348,12 @@ export function FullCatalogView({
                       : 'bg-white hover:bg-zinc-50/90'
                   }`}
                 >
-                  <div className="min-w-0 flex-1 flex items-start gap-3">
-                    <ProductThumbnail item={item} size="md" />
+                  <div className="min-w-0 flex-1 flex items-center gap-3">
+                    <ProductThumbnail
+                      item={item}
+                      size="2xl"
+                      frameless
+                    />
                     <div className="min-w-0 flex-1">
                     {hasTopBadges && (
                       <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mb-0.5 leading-none">
@@ -371,7 +384,15 @@ export function FullCatalogView({
                             : 'font-product text-[13.5px]'
                         }`}
                       >
-                        {item.model}
+                        <ProductModelText
+                          model={item.model}
+                          packageOption={
+                            item.category === 'cpu'
+                              ? (item as CpuComponent).packageType
+                              : undefined
+                          }
+                          isFlagshipSerif={trust.isFlagshipSerif}
+                        />
                       </span>
                     </div>
 

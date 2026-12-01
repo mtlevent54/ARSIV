@@ -51,7 +51,10 @@ export function RabaiAssistantModal({
 
   const selectedPartsSummary = CATEGORY_META.map((cat) => {
     const p = build[cat.key];
-    return p ? `${cat.shortLabel}: ${p.brand} ${p.model} (${formatTry(p.price)})` : null;
+    if (!p) return null;
+    const qty =
+      cat.key === 'ram' ? Math.max(1, (p as { quantity?: number }).quantity ?? 1) : 1;
+    return `${cat.shortLabel}: ${qty > 1 ? `${qty}× ` : ''}${p.brand} ${p.model} (${p.price > 0 ? formatTry(p.price) : 'Teklif Al'})`;
   })
     .filter(Boolean)
     .join('\n');

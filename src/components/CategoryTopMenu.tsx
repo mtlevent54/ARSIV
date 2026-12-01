@@ -16,9 +16,13 @@ interface CategoryTopMenuProps {
   extras: ExtraSelections;
   hasPcBuild: boolean;
   activeCategory: AnyCategory | null;
+  activeView: 'wizard' | 'catalog' | 'saved';
+  savedBuildsCount: number;
   onSelectCategory: (category: AnyCategory) => void;
   onRemoveCorePart: (category: keyof PcBuild) => void;
   onRemoveExtraPart: (category: keyof ExtraSelections) => void;
+  onSelectView: (view: 'wizard' | 'catalog' | 'saved') => void;
+  onOpenRabai: () => void;
 }
 
 export function CategoryTopMenu({
@@ -26,11 +30,16 @@ export function CategoryTopMenu({
   extras,
   hasPcBuild,
   activeCategory,
+  activeView,
+  savedBuildsCount,
   onSelectCategory,
   onRemoveCorePart,
   onRemoveExtraPart,
+  onSelectView,
+  onOpenRabai,
 }: CategoryTopMenuProps) {
   const headerRef = useRef<HTMLElement | null>(null);
+  const menuWheelRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [scrollMetrics, setScrollMetrics] = useState({
@@ -87,11 +96,11 @@ export function CategoryTopMenu({
     };
   }, [updateScrollMetrics]);
 
-  // Horizontal mouse-wheel scroll whenever cursor hovers anywhere over the top category menu
+  // Horizontal mouse-wheel scroll whenever cursor hovers over the top category menu strip
   useEffect(() => {
-    const headerEl = headerRef.current;
+    const menuEl = menuWheelRef.current;
     const listEl = scrollRef.current;
-    if (!headerEl || !listEl) return;
+    if (!menuEl || !listEl) return;
 
     const handleWheel = (e: WheelEvent) => {
       const maxScroll = listEl.scrollWidth - listEl.clientWidth;
@@ -104,8 +113,8 @@ export function CategoryTopMenu({
       listEl.scrollLeft = Math.max(0, Math.min(maxScroll, listEl.scrollLeft + delta));
     };
 
-    headerEl.addEventListener('wheel', handleWheel, { passive: false });
-    return () => headerEl.removeEventListener('wheel', handleWheel);
+    menuEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => menuEl.removeEventListener('wheel', handleWheel);
   }, []);
 
   const scrollHorizontal = (dir: -1 | 1) => {
@@ -183,36 +192,86 @@ export function CategoryTopMenu({
       ref={headerRef}
       className="no-print sticky top-0 z-50 w-full bg-white/95 backdrop-blur border-b border-zinc-200 shadow-xs"
     >
-      <div className="w-full px-2 sm:px-4 pt-1.5 pb-1.5 space-y-1.5">
-        {/* Top Full-Width Oval Scrollbar Track (No Arrows on Scrollbar Edges) */}
-        <div
-          ref={trackRef}
-          onMouseDown={handleTrackMouseDown}
-          role="scrollbar"
-          aria-controls="top-category-tablist"
-          aria-orientation="horizontal"
-          aria-valuenow={Math.round(scrollMetrics.thumbLeftPct)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="relative w-full h-3.5 rounded-full bg-slate-200/90 border border-slate-300/60 cursor-pointer select-none overflow-hidden"
-        >
-          <div
-            data-scroll-thumb="true"
-            onPointerDown={handleThumbPointerDown}
-            style={{
-              width: `${scrollMetrics.thumbWidthPct}%`,
-              left: `${scrollMetrics.thumbLeftPct}%`,
-            }}
-            className={`absolute top-0.5 bottom-0.5 rounded-full transition-colors cursor-grab active:cursor-grabbing ${
-              scrollMetrics.isDragging
-                ? 'bg-[#1D4ED8]'
-                : 'bg-slate-400 hover:bg-[#1D4ED8]'
-            }`}
-          />
+      <div className="w-full px-2 sm:px-4 pt-1 pb-1.5 space-y-1">
+        {/* Top Title & Action Bar Above Scrollbar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-1 border-b border-zinc-100">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => onSelectView('wizard')}
+              className="text-left cursor-pointer"
+            >
+              <h1 className="font-h1 text-base sm:text-lg tracking-tight text-zinc-950 [text-wrap:balance]">
+                En İyi PC Toplama Sihirbazı
+              </h1>
+            </button>
+            <p className="hidden xl:inline font-body text-[11.5px] text-zinc-500 truncate">
+              DDR4 ve DDR5 parçaları filtreleyin; soket, bellek, kasa ölçüsü ve güç uyumluluğu otomatik denetlensin.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSelectView('catalog')}
+              className={`px-2.5 py-1 text-xs font-product rounded-lg border active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer ${
+                activeView === 'catalog'
+                  ? 'border-[#1D4ED8] bg-blue-50 text-[#1D4ED8]'
+                  : 'text-zinc-700 hover:text-zinc-950 bg-white border-zinc-200 hover:border-zinc-300'
+              }`}
+            >
+              Tüm Parça Listesi
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectView('saved')}
+              className={`px-2.5 py-1 text-xs font-product rounded-lg border active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer ${
+                activeView === 'saved'
+                  ? 'border-[#1D4ED8] bg-blue-50 text-[#1D4ED8]'
+                  : 'text-zinc-700 hover:text-zinc-950 bg-white border-zinc-200 hover:border-zinc-300'
+              }`}
+            >
+              Kayıtlı Sistemler{savedBuildsCount > 0 ? ` (${savedBuildsCount})` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenRabai}
+              className="px-3 py-1 text-xs font-cta text-white bg-[#1D4ED8] hover:bg-blue-700 rounded-lg shadow-xs shadow-blue-600/20 hover:shadow-sm active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+            >
+              En İyi FPS İçin Yapay Zeka İle Konuş · RABAI
+            </button>
+          </div>
         </div>
 
-        {/* Category Strip with Left & Right Menu Navigation Arrows */}
-        <div className="w-full flex items-center gap-1.5">
+        {/* Scrollable Category Strip + Top Full-Width Oval Scrollbar Track */}
+        <div ref={menuWheelRef} className="space-y-1.5">
+          <div
+            ref={trackRef}
+            onMouseDown={handleTrackMouseDown}
+            role="scrollbar"
+            aria-controls="top-category-tablist"
+            aria-orientation="horizontal"
+            aria-valuenow={Math.round(scrollMetrics.thumbLeftPct)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="relative w-full h-3.5 rounded-full bg-slate-200/90 border border-slate-300/60 cursor-pointer select-none overflow-hidden"
+          >
+            <div
+              data-scroll-thumb="true"
+              onPointerDown={handleThumbPointerDown}
+              style={{
+                width: `${scrollMetrics.thumbWidthPct}%`,
+                left: `${scrollMetrics.thumbLeftPct}%`,
+              }}
+              className={`absolute top-0.5 bottom-0.5 rounded-full transition-colors cursor-grab active:cursor-grabbing ${
+                scrollMetrics.isDragging
+                  ? 'bg-[#1D4ED8]'
+                  : 'bg-slate-400 hover:bg-[#1D4ED8]'
+              }`}
+            />
+          </div>
+
+          {/* Category Strip with Left & Right Menu Navigation Arrows */}
+          <div className="w-full flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => scrollHorizontal(-1)}
@@ -357,14 +416,18 @@ export function CategoryTopMenu({
                             isActive ? 'text-blue-100' : 'text-zinc-600'
                           }`}
                         >
-                          {selected.model}
+                          {!isExtra &&
+                          cat.key === 'ram' &&
+                          ((selected as { quantity?: number }).quantity ?? 1) > 1
+                            ? `${(selected as { quantity?: number }).quantity}× ${selected.model}`
+                            : selected.model}
                         </span>
                         <span
                           className={`text-[9.5px] font-price-regular mt-0.5 ${
                             isActive ? 'text-white' : 'text-zinc-900'
                           }`}
                         >
-                          {formatTry(displaySelectedPrice)}
+                          {displaySelectedPrice > 0 ? formatTry(displaySelectedPrice) : 'Teklif Al'}
                         </span>
                       </div>
                     ) : cat.promoKind === 'gaming-gear-50' ? (
@@ -461,6 +524,7 @@ export function CategoryTopMenu({
           >
             <ChevronRight className="w-4 h-4" />
           </button>
+          </div>
         </div>
       </div>
     </header>

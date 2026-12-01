@@ -12,6 +12,7 @@ import {
 } from '../types/pc';
 import { extractAkakcePrId } from '../utils/akakceMotherboardParser';
 import { AKAKCE_SEED_MOTHERBOARDS } from './akakceMotherboards';
+import { AKAKCE_SEED_RAMS } from './akakceRams';
 import { EXTRA_CPUS } from './extraCpus';
 
 export const CATEGORY_META: {
@@ -86,7 +87,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 3',
     model: 'Ryzen 3 4100',
-    price: 2362,
+    price: 2449,
     performanceScore: 22,
     socket: 'AM4',
     supportedMemory: ['DDR4'],
@@ -94,12 +95,14 @@ export const CPUS: CpuComponent[] = [
     threads: 8,
     baseClockGhz: 3.8,
     boostClockGhz: 4.0,
+    l3CacheMb: 8,
     tdpWatts: 65,
     integratedGraphics: false,
     includesStockCooler: true,
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-3-4100-dort-cekirdek-3-80-ghz-kutusuz-fiyati,1789193725.html',
+    imageUrl: '/assets/products/cpu/cpu-r3-4100.jpg',
     specsSummary: 'AM4 · DDR4 · 4C/8T · 3.8 / 4.0 GHz · 65W',
   },
   {
@@ -108,7 +111,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 5',
     model: 'Ryzen 5 5500',
-    price: 4589,
+    price: 4642,
     performanceScore: 34,
     socket: 'AM4',
     supportedMemory: ['DDR4'],
@@ -116,12 +119,14 @@ export const CPUS: CpuComponent[] = [
     threads: 12,
     baseClockGhz: 3.6,
     boostClockGhz: 4.2,
+    l3CacheMb: 16,
     tdpWatts: 65,
     integratedGraphics: false,
     includesStockCooler: true,
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-5-5500-alti-cekirdek-3-60-ghz-fiyati,1782415465.html',
+    imageUrl: '/assets/products/cpu/cpu-r5-5500.jpg',
     specsSummary: 'AM4 · DDR4 · 6C/12T · 3.6 / 4.2 GHz · 65W',
   },
   {
@@ -130,7 +135,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 5',
     model: 'Ryzen 5 5600',
-    price: 5849,
+    price: 5890,
     performanceScore: 44,
     socket: 'AM4',
     supportedMemory: ['DDR4'],
@@ -138,6 +143,7 @@ export const CPUS: CpuComponent[] = [
     threads: 12,
     baseClockGhz: 3.5,
     boostClockGhz: 4.4,
+    l3CacheMb: 32,
     tdpWatts: 65,
     integratedGraphics: false,
     includesStockCooler: true,
@@ -145,6 +151,7 @@ export const CPUS: CpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-5-5600-alti-cekirdek-3-50-ghz-fiyati,1782415463.html',
+    imageUrl: '/assets/products/cpu/cpu-r5-5600.jpg',
     specsSummary: 'AM4 · DDR4 · 6C/12T · 3.5 / 4.4 GHz · 65W',
   },
   {
@@ -161,6 +168,7 @@ export const CPUS: CpuComponent[] = [
     threads: 16,
     baseClockGhz: 3.4,
     boostClockGhz: 4.6,
+    l3CacheMb: 32,
     tdpWatts: 65,
     integratedGraphics: false,
     includesStockCooler: false,
@@ -168,6 +176,7 @@ export const CPUS: CpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-7-5700x-sekz-cekirdek-3-40-ghz-fiyati,1782415462.html',
+    imageUrl: '/assets/products/cpu/cpu-r7-5700x.jpg',
     specsSummary: 'AM4 · DDR4 · 8C/16T · 3.4 / 4.6 GHz · 65W',
   },
   {
@@ -176,7 +185,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'Intel',
     series: 'Core i3',
     model: 'Core i3-12100F',
-    price: 6087,
+    price: 6156,
     performanceScore: 32,
     socket: 'LGA1700',
     supportedMemory: ['DDR4', 'DDR5'],
@@ -184,12 +193,14 @@ export const CPUS: CpuComponent[] = [
     threads: 8,
     baseClockGhz: 3.3,
     boostClockGhz: 4.3,
+    l3CacheMb: 12,
     tdpWatts: 58,
     integratedGraphics: false,
     includesStockCooler: true,
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-intel-i3-12100f-3-3-ghz-12mb-lga1700p-fiyati,1720187303.html',
+    imageUrl: '/assets/products/cpu/cpu-i3-12100f.jpg',
     specsSummary: 'LGA1700 · DDR4/DDR5 · 4C/8T · 3.3 / 4.3 GHz · 58W',
   },
   {
@@ -198,7 +209,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'Intel',
     series: 'Core i5',
     model: 'Core i5-12400F',
-    price: 5879,
+    price: 5749,
     performanceScore: 46,
     socket: 'LGA1700',
     supportedMemory: ['DDR4', 'DDR5'],
@@ -206,6 +217,7 @@ export const CPUS: CpuComponent[] = [
     threads: 12,
     baseClockGhz: 2.5,
     boostClockGhz: 4.4,
+    l3CacheMb: 18,
     tdpWatts: 65,
     integratedGraphics: false,
     includesStockCooler: true,
@@ -213,6 +225,7 @@ export const CPUS: CpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-intel-i5-12400f-alti-cekirdek-2-50-ghz-fiyati,1639536105.html',
+    imageUrl: '/assets/products/cpu/cpu-i5-12400f.jpg',
     specsSummary: 'LGA1700 · DDR4/DDR5 · 6C/12T · 2.5 / 4.4 GHz · 65W',
   },
   {
@@ -221,7 +234,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'Intel',
     series: 'Core i5',
     model: 'Core i5-14400F',
-    price: 6533,
+    price: 6372,
     performanceScore: 58,
     socket: 'LGA1700',
     supportedMemory: ['DDR4', 'DDR5'],
@@ -229,12 +242,14 @@ export const CPUS: CpuComponent[] = [
     threads: 16,
     baseClockGhz: 2.5,
     boostClockGhz: 4.7,
+    l3CacheMb: 20,
     tdpWatts: 65,
     integratedGraphics: false,
     includesStockCooler: true,
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-intel-i5-14400f-on-cekirdek-1-8-ghz-fiyati,502054913.html',
+    imageUrl: '/assets/products/cpu/cpu-i5-14400f.jpg',
     specsSummary: 'LGA1700 · DDR4/DDR5 · 10C/16T · 2.5 / 4.7 GHz · 65W',
   },
   {
@@ -251,12 +266,14 @@ export const CPUS: CpuComponent[] = [
     threads: 20,
     baseClockGhz: 3.5,
     boostClockGhz: 5.3,
+    l3CacheMb: 24,
     tdpWatts: 125,
     integratedGraphics: true,
     includesStockCooler: false,
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-intel-i5-14600k-on-dort-cekirdek-3-5-ghz-fiyati,331588531.html',
+    imageUrl: '/assets/products/cpu/cpu-i5-14600k.jpg',
     specsSummary: 'LGA1700 · DDR4/DDR5 · 14C/20T · 3.5 / 5.3 GHz · 125W',
   },
   {
@@ -265,7 +282,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'Intel',
     series: 'Core i7',
     model: 'Core i7-14700K',
-    price: 18880,
+    price: 18299,
     performanceScore: 86,
     socket: 'LGA1700',
     supportedMemory: ['DDR4', 'DDR5'],
@@ -273,12 +290,14 @@ export const CPUS: CpuComponent[] = [
     threads: 28,
     baseClockGhz: 3.4,
     boostClockGhz: 5.6,
+    l3CacheMb: 33,
     tdpWatts: 125,
     integratedGraphics: true,
     includesStockCooler: false,
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-intel-i7-14700k-yirmi-cekirdek-3-40-ghz-fiyati,331588539.html',
+    imageUrl: '/assets/products/cpu/cpu-i7-14700k.jpg',
     specsSummary: 'LGA1700 · DDR4/DDR5 · 20C/28T · 3.4 / 5.6 GHz · 125W',
   },
   {
@@ -287,7 +306,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 5',
     model: 'Ryzen 5 7500F',
-    price: 6599,
+    price: 6499,
     performanceScore: 60,
     socket: 'AM5',
     supportedMemory: ['DDR5'],
@@ -295,6 +314,7 @@ export const CPUS: CpuComponent[] = [
     threads: 12,
     baseClockGhz: 3.7,
     boostClockGhz: 5.0,
+    l3CacheMb: 32,
     tdpWatts: 65,
     integratedGraphics: false,
     includesStockCooler: true,
@@ -302,6 +322,7 @@ export const CPUS: CpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-5-7500f-alti-cekirdek-3-7-ghz-kutusuz-fansiz-fiyati,632236878.html',
+    imageUrl: '/assets/products/cpu/cpu-r5-7500f.jpg',
     specsSummary: 'AM5 · DDR5 · 6C/12T · 3.7 / 5.0 GHz · 65W',
   },
   {
@@ -310,7 +331,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 5',
     model: 'Ryzen 5 7600',
-    price: 7399,
+    price: 7749,
     performanceScore: 64,
     socket: 'AM5',
     supportedMemory: ['DDR5'],
@@ -318,12 +339,14 @@ export const CPUS: CpuComponent[] = [
     threads: 12,
     baseClockGhz: 3.8,
     boostClockGhz: 5.1,
+    l3CacheMb: 32,
     tdpWatts: 65,
     integratedGraphics: true,
     includesStockCooler: true,
     isDiscounted: true,
     akakceUrl:
-      'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-5-7600-alti-cekirdek-3-80-ghz-fiyati,247422653.html',
+      'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-5-7600-alti-cekirdek-3-80-ghz-kutusuz-fansiz-fiyati,632258961.html',
+    imageUrl: '/assets/products/cpu/cpu-r5-7600.jpg',
     specsSummary: 'AM5 · DDR5 · 6C/12T · 3.8 / 5.1 GHz · Dahili GPU · 65W',
   },
   {
@@ -340,11 +363,13 @@ export const CPUS: CpuComponent[] = [
     threads: 16,
     baseClockGhz: 4.5,
     boostClockGhz: 5.4,
+    l3CacheMb: 32,
     tdpWatts: 105,
     integratedGraphics: true,
     includesStockCooler: false,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-7-7700x-sekiz-cekirdek-4-50-ghz-fiyati,2120928839.html',
+    imageUrl: '/assets/products/cpu/cpu-r7-7700x.jpg',
     specsSummary: 'AM5 · DDR5 · 8C/16T · 4.5 / 5.4 GHz · 105W',
   },
   {
@@ -353,7 +378,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 7',
     model: 'Ryzen 7 7800X3D',
-    price: 15498,
+    price: 15099,
     performanceScore: 90,
     socket: 'AM5',
     supportedMemory: ['DDR5'],
@@ -361,12 +386,14 @@ export const CPUS: CpuComponent[] = [
     threads: 16,
     baseClockGhz: 4.2,
     boostClockGhz: 5.0,
+    l3CacheMb: 96,
     tdpWatts: 120,
     integratedGraphics: true,
     includesStockCooler: false,
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-7-7800x3d-sekiz-cekirdek-4-2-ghz-fiyati,334009206.html',
+    imageUrl: '/assets/products/cpu/cpu-r7-7800x3d.jpg',
     specsSummary: 'AM5 · DDR5 · 8C/16T · 4.2 / 5.0 GHz · 3D V-Cache · 120W',
   },
   {
@@ -375,7 +402,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 7',
     model: 'Ryzen 7 9800X3D',
-    price: 22249,
+    price: 22329,
     performanceScore: 98,
     socket: 'AM5',
     supportedMemory: ['DDR5'],
@@ -383,12 +410,14 @@ export const CPUS: CpuComponent[] = [
     threads: 16,
     baseClockGhz: 4.7,
     boostClockGhz: 5.2,
+    l3CacheMb: 96,
     tdpWatts: 120,
     integratedGraphics: true,
     includesStockCooler: false,
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-7-9800x3d-sekiz-cekirdek-4-7-ghz-fiyati,812013733.html',
+    imageUrl: '/assets/products/cpu/cpu-r7-9800x3d.jpg',
     specsSummary: 'AM5 · DDR5 · 8C/16T · 4.7 / 5.2 GHz · 2. Nesil 3D V-Cache · 120W',
   },
   {
@@ -397,7 +426,7 @@ export const CPUS: CpuComponent[] = [
     brand: 'AMD',
     series: 'Ryzen 9',
     model: 'Ryzen 9 9950X',
-    price: 25772,
+    price: 25643,
     performanceScore: 100,
     socket: 'AM5',
     supportedMemory: ['DDR5'],
@@ -405,12 +434,14 @@ export const CPUS: CpuComponent[] = [
     threads: 32,
     baseClockGhz: 4.3,
     boostClockGhz: 5.7,
+    l3CacheMb: 64,
     tdpWatts: 170,
     integratedGraphics: true,
     includesStockCooler: false,
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-amd-ryzen-9-9950x-on-alti-cekirdek-4-3-ghz-fiyati,680082588.html',
+    imageUrl: '/assets/products/cpu/cpu-r9-9950x.jpg',
     specsSummary: 'AM5 · DDR5 · 16C/32T · 4.3 / 5.7 GHz · 170W',
   },
   {
@@ -427,11 +458,13 @@ export const CPUS: CpuComponent[] = [
     threads: 14,
     baseClockGhz: 4.2,
     boostClockGhz: 5.2,
+    l3CacheMb: 24,
     tdpWatts: 125,
     integratedGraphics: true,
     includesStockCooler: false,
     akakceUrl:
-      'https://www.akakce.com/islemci/en-ucuz-intel-ultra-5-245k-on-dort-cekirdek-3-6-ghz-kutusuz-fansiz-fiyati,843902938.html',
+      'https://www.akakce.com/islemci/en-ucuz-intel-ultra-5-245k-on-dort-cekirdek-3-6-ghz-fiyati,802048116.html',
+    imageUrl: '/assets/products/cpu/cpu-u5-245k.jpg',
     specsSummary: 'LGA1851 · DDR5 · 14C/14T · 4.2 / 5.2 GHz · NPU · 125W',
   },
   {
@@ -448,12 +481,14 @@ export const CPUS: CpuComponent[] = [
     threads: 20,
     baseClockGhz: 3.9,
     boostClockGhz: 5.5,
+    l3CacheMb: 30,
     tdpWatts: 125,
     integratedGraphics: true,
     includesStockCooler: false,
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci/en-ucuz-intel-ultra-7-265k-yirmi-cekirdek-3-9-ghz-fiyati,802061785.html',
+    imageUrl: '/assets/products/cpu/cpu-u7-265k.jpg',
     specsSummary: 'LGA1851 · DDR5 · 20C/20T · 3.9 / 5.5 GHz · NPU · 125W',
   },
   ...EXTRA_CPUS,
@@ -465,7 +500,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'MSI',
     model: 'A520M-A Pro',
-    price: 2469,
+    price: 2799,
     performanceScore: 28,
     socket: 'AM4',
     memoryType: 'DDR4',
@@ -479,6 +514,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-a520m-a-pro-amd-am4-ddr4-micro-atx-fiyati,810706860.html',
+    imageUrl: '/assets/products/motherboard/mb-a520m-a-pro.jpg',
     specsSummary: 'AM4 · DDR4 · mATX · 2 RAM Slotu · 1x M.2 PCIe 3.0',
   },
   {
@@ -486,7 +522,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'MSI',
     model: 'B550M PRO-VDH WiFi',
-    price: 6324,
+    price: 6699,
     performanceScore: 50,
     socket: 'AM4',
     memoryType: 'DDR4',
@@ -501,6 +537,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-b550m-pro-vdh-wi-fi-amd-am4-ddr4-micro-atx-fiyati,773107256.html',
+    imageUrl: '/assets/products/motherboard/mb-b550m-pro-vdh.jpg',
     specsSummary: 'AM4 · DDR4 · mATX · Wi-Fi · 4 RAM Slotu · 2x M.2 PCIe 4.0',
   },
   {
@@ -521,6 +558,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     wifi: false,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-mpg-b550-gaming-plus-amd-am4-ddr4-atx-fiyati,746099854.html',
+    imageUrl: '/assets/products/motherboard/mb-mpg-b550-gaming-plus.jpg',
     specsSummary: 'AM4 · DDR4 · ATX · 4 RAM Slotu · 2x M.2 PCIe 4.0',
   },
   {
@@ -528,7 +566,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'ASUS',
     model: 'Prime H610M-K D4',
-    price: 4299,
+    price: 4349,
     performanceScore: 30,
     socket: 'LGA1700',
     memoryType: 'DDR4',
@@ -542,6 +580,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-asus-prime-h610m-k-d4-argb-intel-lga1700-ddr4-micro-atx-fiyati,620047769.html',
+    imageUrl: '/assets/products/motherboard/mb-h610m-k-d4.jpg',
     specsSummary: 'LGA1700 · DDR4 · mATX · 2 RAM Slotu · 1x M.2 PCIe 3.0',
   },
   {
@@ -562,6 +601,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     wifi: false,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-pro-b760m-p-d4-intel-lga1700-ddr4-micro-atx-fiyati,245937213.html',
+    imageUrl: '/assets/products/motherboard/mb-b760m-p-d4.jpg',
     specsSummary: 'LGA1700 · DDR4 · mATX · 4 RAM Slotu · 2x M.2 PCIe 4.0',
   },
   {
@@ -569,7 +609,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'MSI',
     model: 'B760 Gaming Plus WiFi DDR5',
-    price: 7328,
+    price: 7338,
     performanceScore: 66,
     socket: 'LGA1700',
     memoryType: 'DDR5',
@@ -584,6 +624,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-b760-gaming-plus-wi-fi-intel-lga1700-ddr5-micro-atx-fiyati,96024858.html',
+    imageUrl: '/assets/products/motherboard/mb-b760-gaming-plus-d5.jpg',
     specsSummary: 'LGA1700 · DDR5 · ATX · Wi-Fi 6E · 2x M.2 PCIe 4.0',
   },
   {
@@ -605,6 +646,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-asus-tuf-gaming-z790-plus-wifi-intel-lga1700-ddr5-atx-fiyati,238835197.html',
+    imageUrl: '/assets/products/motherboard/mb-z790-tuf-d5.jpg',
     specsSummary: 'LGA1700 · DDR5 · ATX · Wi-Fi 6E · 4x M.2 · PCIe 5.0',
   },
   {
@@ -612,7 +654,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'MSI',
     model: 'PRO A620M-E',
-    price: 3999,
+    price: 4224,
     performanceScore: 42,
     socket: 'AM5',
     memoryType: 'DDR5',
@@ -626,6 +668,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-pro-a620m-e-amd-am5-ddr5-mikro-atx-fiyati,256377300.html',
+    imageUrl: '/assets/products/motherboard/mb-a620m-e.jpg',
     specsSummary: 'AM5 · DDR5 · mATX · 2 RAM Slotu · 1x M.2 PCIe 4.0',
   },
   {
@@ -646,6 +689,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     wifi: false,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-gigabyte-b650m-s2h-amd-am5-ddr5-micro-atx-fiyati,301550832.html',
+    imageUrl: '/assets/products/motherboard/mb-b650m-s2h.jpg',
     specsSummary: 'AM5 · DDR5 · mATX · 2 RAM Slotu · PCIe 4.0',
   },
   {
@@ -668,6 +712,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-b650-gaming-plus-wi-fi-amd-am5-ddr5-atx-fiyati,252044980.html',
+    imageUrl: '/assets/products/motherboard/mb-b650-gaming-plus.jpg',
     specsSummary: 'AM5 · DDR5 · ATX · 4 RAM Slotu · Wi-Fi 6E · 2x M.2',
   },
   {
@@ -689,6 +734,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-asus-rog-strix-b650e-f-gaming-wifi-amd-am5-ddr5-atx-fiyati,66172534.html',
+    imageUrl: '/assets/products/motherboard/mb-rog-b650e-f.jpg',
     specsSummary: 'AM5 · DDR5 · ATX · Wi-Fi 6E · 3x M.2 · PCIe 5.0',
   },
   {
@@ -710,6 +756,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-mag-x870-tomahawk-wi-fi-amd-am5-ddr5-atx-fiyati,776135034.html',
+    imageUrl: '/assets/products/motherboard/mb-x870-tomahawk.jpg',
     specsSummary: 'AM5 · DDR5 · ATX · Wi-Fi 7 · USB4 · 4x M.2 PCIe 5.0',
   },
   {
@@ -717,7 +764,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'MSI',
     model: 'PRO Z890-S WiFi6E',
-    price: 9024,
+    price: 12599,
     performanceScore: 86,
     socket: 'LGA1851',
     memoryType: 'DDR5',
@@ -731,6 +778,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/anakart/en-ucuz-msi-pro-z890-s-wifi6e-intel-lga1851-ddr5-atx-fiyati,1573955190.html',
+    imageUrl: '/assets/products/motherboard/mb-z890-p-wifi.jpg',
     specsSummary: 'LGA1851 · DDR5 · ATX · Wi-Fi 6E · Thunderbolt 4 · PCIe 5.0',
   },
   {
@@ -738,7 +786,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'MSI',
     model: 'PRO B960M-A WiFi DDR5',
-    price: 8990,
+    price: 0,
     performanceScore: 76,
     socket: 'LGA1954',
     memoryType: 'DDR5',
@@ -749,8 +797,8 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     m2Slots: 3,
     pcieGen: 5,
     wifi: true,
-    isDiscounted: true,
     akakceUrl: 'https://www.akakce.com/arama/?q=LGA1954+B960+anakart',
+    imageUrl: '/assets/products/motherboard/mb-b960m-a-wifi.jpg',
     specsSummary: 'LGA1954 · B960 · DDR5-8000 · mATX · Wi-Fi 7 · 3x M.2 PCIe 5.0',
   },
   {
@@ -758,7 +806,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     category: 'motherboard',
     brand: 'ASUS',
     model: 'ROG Strix Z990-A Gaming WiFi7',
-    price: 16990,
+    price: 0,
     performanceScore: 95,
     socket: 'LGA1954',
     memoryType: 'DDR5',
@@ -771,6 +819,7 @@ export const CURATED_MOTHERBOARDS: MotherboardComponent[] = [
     wifi: true,
     isAiGamingRecommended: true,
     akakceUrl: 'https://www.akakce.com/arama/?q=LGA1954+Z990+anakart',
+    imageUrl: '/assets/products/motherboard/mb-z990-strix-wifi.jpg',
     specsSummary: 'LGA1954 · Z990 · DDR5-8000 · ATX · Wi-Fi 7 · 4x M.2 PCIe 5.0',
   },
 ];
@@ -817,7 +866,7 @@ export const MOTHERBOARDS: MotherboardComponent[] = mergeMotherboardCatalog(
   AKAKCE_SEED_MOTHERBOARDS
 );
 
-export const RAMS: RamComponent[] = [
+export const CURATED_RAMS: RamComponent[] = [
   {
     id: 'ram-d4-fury-16-3200',
     category: 'ram',
@@ -833,6 +882,7 @@ export const RAMS: RamComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-kingston-fury-beast-16-gb-2x8-3200-mhz-ddr4-cl16-kf432c16bbk2-16-fiyati,1332061535.html',
+    imageUrl: '/assets/products/ram/ram-d4-fury-16-3200.jpg',
     specsSummary: 'DDR4 · 16GB (2x8GB) · 3200 MHz · CL16 · Çift Kanal',
   },
   {
@@ -840,7 +890,7 @@ export const RAMS: RamComponent[] = [
     category: 'ram',
     brand: 'Corsair',
     model: 'Vengeance LPX 16GB 3600MHz',
-    price: 8199,
+    price: 0,
     performanceScore: 44,
     memoryType: 'DDR4',
     capacityGb: 16,
@@ -850,6 +900,7 @@ export const RAMS: RamComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-corsair-vengeance-lpx-16gb-ddr4-3600-mhz-cl18-cmk16gx4m1z3600c18-fiyati,925393877.html',
+    imageUrl: '/assets/products/ram/ram-d4-vengeance-16-3600.jpg',
     specsSummary: 'DDR4 · 16GB (1x16GB) · 3600 MHz · CL18',
   },
   {
@@ -867,6 +918,7 @@ export const RAMS: RamComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-g-skill-ripjaws-v-32-gb-3600-mhz-ddr4-cl18-f4-3600c18d-32gvk-fiyati,600502352.html',
+    imageUrl: '/assets/products/ram/ram-d4-ripjaws-32-3600.jpg',
     specsSummary: 'DDR4 · 32GB (2x16GB) · 3600 MHz · CL18 · Çift Kanal',
   },
   {
@@ -874,7 +926,7 @@ export const RAMS: RamComponent[] = [
     category: 'ram',
     brand: 'Kingston',
     model: 'Fury Beast 32GB (2x16) 3600MHz',
-    price: 15599,
+    price: 17927,
     performanceScore: 64,
     memoryType: 'DDR4',
     capacityGb: 32,
@@ -884,6 +936,7 @@ export const RAMS: RamComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-kingston-fury-beast-32-gb-2x16-3600-mhz-ddr4-cl18-kf436c18bbk2-32-fiyati,173414045.html',
+    imageUrl: '/assets/products/ram/ram-d4-fury-32-3600.jpg',
     specsSummary: 'DDR4 · 32GB (2x16GB) · 3600 MHz · CL18 · Çift Kanal',
   },
   {
@@ -891,7 +944,7 @@ export const RAMS: RamComponent[] = [
     category: 'ram',
     brand: 'Crucial',
     model: 'Pro 16GB (1x16) 5600MHz',
-    price: 15869,
+    price: 15891,
     performanceScore: 42,
     memoryType: 'DDR5',
     capacityGb: 16,
@@ -901,6 +954,7 @@ export const RAMS: RamComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-crucial-pro-cp16g56c46u5t-16gb-5600mhz-cl46-ddr5-masaustu-bilgisayar-bellek-fiyati,236939494.html',
+    imageUrl: '/assets/products/ram/ram-d5-crucial-16-5600.jpg',
     specsSummary: 'DDR5 · 16GB (1x16GB) · 5600 MHz · CL46 · Tek Modül',
   },
   {
@@ -908,7 +962,7 @@ export const RAMS: RamComponent[] = [
     category: 'ram',
     brand: 'Kingston',
     model: 'Fury Beast 32GB (2x16) 5600MHz',
-    price: 38220,
+    price: 38640,
     performanceScore: 70,
     memoryType: 'DDR5',
     capacityGb: 32,
@@ -917,6 +971,7 @@ export const RAMS: RamComponent[] = [
     casLatency: 36,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-kingston-fury-beast-32-gb-2x16-5600-mhz-ddr5-cl36-kf556c36bbek2-32-fiyati,2116012698.html',
+    imageUrl: '/assets/products/ram/ram-d5-fury-32-5600.jpg',
     specsSummary: 'DDR5 · 32GB (2x16GB) · 5600 MHz · CL36 · EXPO/XMP',
   },
   {
@@ -935,6 +990,7 @@ export const RAMS: RamComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-gskill-32gb-2x-16gb-ddr5-6000mhz-cl30-dual-kit-pc-flare-x5-f5-6000j3038f16gx2-fx5-fiyati,440670865.html',
+    imageUrl: '/assets/products/ram/ram-d5-flare-32-6000.jpg',
     specsSummary: 'DDR5 · 32GB (2x16GB) · 6000 MHz · CL30 · AMD EXPO',
   },
   {
@@ -952,6 +1008,7 @@ export const RAMS: RamComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-corsair-vengeance-rgb-32gb-2x16-6000mhz-cl30-exp-ddr5-bellek-fiyati,772257558.html',
+    imageUrl: '/assets/products/ram/ram-d5-vengeance-32-6000.jpg',
     specsSummary: 'DDR5 · 32GB (2x16GB) · 6000 MHz · CL30 · XMP/EXPO',
   },
   {
@@ -968,6 +1025,7 @@ export const RAMS: RamComponent[] = [
     casLatency: 32,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-xpg-lancer-blade-rgb-32-gb-2x16-6400-mhz-cl32-ax5u6400c3216g-dtlabrbk-ddr5-fiyati,758118798.html',
+    imageUrl: '/assets/products/ram/ram-d5-lancer-32-6400.jpg',
     specsSummary: 'DDR5 · 32GB (2x16GB) · 6400 MHz · CL32 · Düşük Profil',
   },
   {
@@ -975,7 +1033,7 @@ export const RAMS: RamComponent[] = [
     category: 'ram',
     brand: 'G.Skill',
     model: 'Trident Z5 Neo RGB 64GB (2x32) 6000MHz',
-    price: 92950,
+    price: 91999,
     performanceScore: 98,
     memoryType: 'DDR5',
     capacityGb: 64,
@@ -985,9 +1043,65 @@ export const RAMS: RamComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ram/en-ucuz-g-skill-trident-z5-neo-rgb-64-gb-2x32-6000-mhz-ddr5-cl30-f5-6000j3040g32gx2-tz5nr-fiyati,198485687.html',
+    imageUrl: '/assets/products/ram/ram-d5-trident-64-6000.jpg',
     specsSummary: 'DDR5 · 64GB (2x32GB) · 6000 MHz · CL30 · İş İstasyonu',
   },
 ];
+
+export function mergeRamCatalog(
+  baseList: RamComponent[],
+  extraList: RamComponent[]
+): RamComponent[] {
+  const byPrId = new Map<string, RamComponent>();
+  const byKey = new Map<string, RamComponent>();
+
+  const addEntry = (ram: RamComponent, preferNewPriceOnly: boolean) => {
+    const prId = ram.akakceUrl ? extractAkakcePrId(ram.akakceUrl) : null;
+    const normKey = `${ram.brand.toLowerCase()}|${ram.model.toLowerCase()}|${ram.memoryType}|${ram.capacityGb}|${ram.modules}|${ram.speedMhz}|${ram.casLatency}`;
+
+    if (prId && byPrId.has(prId)) {
+      const existing = byPrId.get(prId)!;
+      if (preferNewPriceOnly && ram.price > 0) {
+        existing.price = ram.price;
+      }
+      if (!existing.imageUrl && ram.imageUrl) {
+        existing.imageUrl = ram.imageUrl;
+      }
+      if (!existing.akakceUrl && ram.akakceUrl) {
+        existing.akakceUrl = ram.akakceUrl;
+      }
+      return;
+    }
+
+    if (byKey.has(normKey)) {
+      const existing = byKey.get(normKey)!;
+      if (preferNewPriceOnly && ram.price > 0) {
+        existing.price = ram.price;
+      }
+      if (!existing.imageUrl && ram.imageUrl) {
+        existing.imageUrl = ram.imageUrl;
+      }
+      if (!existing.akakceUrl && ram.akakceUrl) {
+        existing.akakceUrl = ram.akakceUrl;
+      }
+      return;
+    }
+
+    const clone = { ...ram };
+    if (prId) byPrId.set(prId, clone);
+    byKey.set(normKey, clone);
+  };
+
+  for (const ram of baseList) addEntry(ram, false);
+  for (const ram of extraList) addEntry(ram, true);
+
+  return Array.from(byKey.values());
+}
+
+export const RAMS: RamComponent[] = mergeRamCatalog(
+  CURATED_RAMS,
+  AKAKCE_SEED_RAMS
+);
 
 export const GPUS: GpuComponent[] = [
   {
@@ -1007,6 +1121,7 @@ export const GPUS: GpuComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-sapphire-rx-7600-pulse-11324-01-20g-128bit-gddr6-8-gb-fiyati,99744411.html',
+    imageUrl: '/assets/products/gpu/gpu-rx7600.jpg',
     specsSummary: '8GB GDDR6 · 165W TDP · 240 mm · 1080p Giriş',
   },
   {
@@ -1015,7 +1130,7 @@ export const GPUS: GpuComponent[] = [
     brand: 'Intel',
     chipsetVendor: 'Intel',
     model: 'Arc B580 Limited Edition 12GB',
-    price: 41860,
+    price: 42320,
     performanceScore: 44,
     vramGb: 12,
     vramType: 'GDDR6',
@@ -1026,6 +1141,7 @@ export const GPUS: GpuComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-intel-arc-b580-192-bit-gddr6-12-gb-fiyati,875091744.html',
+    imageUrl: '/assets/products/gpu/gpu-b580.jpg',
     specsSummary: '12GB GDDR6 · 190W TDP · 272 mm · 1080p / 1440p',
   },
   {
@@ -1045,6 +1161,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-msi-rtx-5060-8g-ventus-2x-oc-g5060-8v2c-128-bit-gddr7-8-gb-fiyati,1049330153.html',
+    imageUrl: '/assets/products/gpu/gpu-rtx5060.jpg',
     specsSummary: '8GB GDDR7 · 145W TDP · 197 mm · DLSS 4 · Kompakt',
   },
   {
@@ -1064,6 +1181,7 @@ export const GPUS: GpuComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-sapphire-rx-9060-xt-pulse-11350-04-20g-128-bit-gddr6-16-gb-fiyati,1070817065.html',
+    imageUrl: '/assets/products/gpu/gpu-rx9060xt.jpg',
     specsSummary: '16GB GDDR6 · 160W TDP · 240 mm · 1440p Oyun',
   },
   {
@@ -1072,7 +1190,7 @@ export const GPUS: GpuComponent[] = [
     brand: 'MSI',
     chipsetVendor: 'NVIDIA',
     model: 'Ventus 2X OC Plus RTX 5060 Ti 16GB',
-    price: 55899,
+    price: 55799,
     performanceScore: 66,
     vramGb: 16,
     vramType: 'GDDR7',
@@ -1083,6 +1201,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-msi-rtx-5060-ti-16g-ventus-2x-oc-plus-g506t-16v2cp-128-bit-gddr7-16-gb-fiyati,1018451688.html',
+    imageUrl: '/assets/products/gpu/gpu-rtx5060ti-16.jpg',
     specsSummary: '16GB GDDR7 · 180W TDP · 227 mm · Yapay Zeka & 1440p',
   },
   {
@@ -1103,6 +1222,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-xfx-rx-7800-xt-speedster-qick-319-xt-core-rx-78tqickf9-256-bit-gddr6-16-gb-fiyati,275478315.html',
+    imageUrl: '/assets/products/gpu/gpu-rx7800xt.jpg',
     specsSummary: '16GB GDDR6 · 263W TDP · 335 mm · 1440p Yüksek FPS',
   },
   {
@@ -1111,7 +1231,7 @@ export const GPUS: GpuComponent[] = [
     brand: 'ASUS',
     chipsetVendor: 'NVIDIA',
     model: 'Dual OC GeForce RTX 5070 12GB',
-    price: 62849,
+    price: 65320,
     performanceScore: 76,
     vramGb: 12,
     vramType: 'GDDR7',
@@ -1123,6 +1243,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-asus-rtx-5070-dual-oc-edition-dual-rtx5070-o12g-192-bit-gddr7-12-gb-fiyati,1084845058.html',
+    imageUrl: '/assets/products/gpu/gpu-rtx5070.jpg',
     specsSummary: '12GB GDDR7 · 250W TDP · 249 mm · PCIe 5.0 · 1440p',
   },
   {
@@ -1131,7 +1252,7 @@ export const GPUS: GpuComponent[] = [
     brand: 'Sapphire',
     chipsetVendor: 'AMD',
     model: 'Nitro+ Radeon RX 9070 XT 16GB',
-    price: 69999,
+    price: 69580,
     performanceScore: 84,
     vramGb: 16,
     vramType: 'GDDR6',
@@ -1142,6 +1263,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-sapphire-rx-9070-xt-nitro-11348-01-20g-256-bit-gddr6-16-gb-fiyati,965179814.html',
+    imageUrl: '/assets/products/gpu/gpu-rx9070xt.jpg',
     specsSummary: '16GB GDDR6 · 304W TDP · 330 mm · 4K / 1440p Ultra',
   },
   {
@@ -1161,6 +1283,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-msi-rtx-5070-ti-16g-gaming-trio-oc-g507t-16gtc-256-bit-gddr7-16-gb-fiyati,1094951427.html',
+    imageUrl: '/assets/products/gpu/gpu-rtx5070ti.jpg',
     specsSummary: '16GB GDDR7 · 300W TDP · 338 mm · 4K & Yapay Zeka',
   },
   {
@@ -1169,7 +1292,7 @@ export const GPUS: GpuComponent[] = [
     brand: 'Gigabyte',
     chipsetVendor: 'NVIDIA',
     model: 'Gaming OC RTX 5080 16GB',
-    price: 145899,
+    price: 145935,
     performanceScore: 94,
     vramGb: 16,
     vramType: 'GDDR7',
@@ -1180,6 +1303,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-gigabyte-rtx-5080-gaming-oc-16g-gv-n5080gaming-oc-16gd-256-bit-gddr7-16-gb-fiyati,903196738.html',
+    imageUrl: '/assets/products/gpu/gpu-rtx5080.jpg',
     specsSummary: '16GB GDDR7 · 360W TDP · 340 mm · 4K Üst Düzey',
   },
   {
@@ -1199,6 +1323,7 @@ export const GPUS: GpuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ekran-karti/en-ucuz-asus-rtx-5090-tuf-rtx5090-32g-gaming-512-bit-gddr7-32-gb-fiyati,903116906.html',
+    imageUrl: '/assets/products/gpu/gpu-rtx5090.jpg',
     specsSummary: '32GB GDDR7 · 575W TDP · 348 mm · Amiral Gemisi & AI',
   },
 ];
@@ -1209,7 +1334,7 @@ export const STORAGES: StorageComponent[] = [
     category: 'storage',
     brand: 'Kioxia',
     model: 'Exceria G2 500GB NVMe',
-    price: 6499,
+    price: 6716,
     performanceScore: 30,
     capacityGb: 500,
     interfaceType: 'NVMe PCIe 3.0',
@@ -1218,6 +1343,7 @@ export const STORAGES: StorageComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/ssd/en-ucuz-kioxia-exceria-g2-lrc20z500gg8-pci-express-3-0-500-gb-m-2-fiyati,497380750.html',
+    imageUrl: '/assets/products/storage/ssd-kioxia-500.jpg',
     specsSummary: '500GB · M.2 PCIe 3.0 · 2100 / 1700 MB/s',
   },
   {
@@ -1225,7 +1351,7 @@ export const STORAGES: StorageComponent[] = [
     category: 'storage',
     brand: 'Kingston',
     model: 'NV3 1TB NVMe Gen4',
-    price: 8219,
+    price: 8099,
     performanceScore: 50,
     capacityGb: 1000,
     interfaceType: 'NVMe PCIe 4.0',
@@ -1235,6 +1361,7 @@ export const STORAGES: StorageComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ssd/en-ucuz-kingston-nv3-snv3s-1000g-pci-express-4-0-1-tb-m-2-fiyati,733964099.html',
+    imageUrl: '/assets/products/storage/ssd-nv3-1tb.jpg',
     specsSummary: '1TB · M.2 PCIe 4.0 · 6000 / 4000 MB/s',
   },
   {
@@ -1242,7 +1369,7 @@ export const STORAGES: StorageComponent[] = [
     category: 'storage',
     brand: 'WD',
     model: 'Blue SN5000 1TB NVMe',
-    price: 9025,
+    price: 8740,
     performanceScore: 56,
     capacityGb: 1000,
     interfaceType: 'NVMe PCIe 4.0',
@@ -1250,6 +1377,7 @@ export const STORAGES: StorageComponent[] = [
     writeSpeedMb: 4900,
     akakceUrl:
       'https://www.akakce.com/ssd/en-ucuz-western-digital-blue-sn5000-wds100t4b0e-pci-express-4-0-1-tb-m-2-fiyati,929789678.html',
+    imageUrl: '/assets/products/storage/ssd-sn5000-1tb.jpg',
     specsSummary: '1TB · M.2 PCIe 4.0 · 5150 / 4900 MB/s · TLC',
   },
   {
@@ -1266,6 +1394,7 @@ export const STORAGES: StorageComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ssd/en-ucuz-samsung-990-evo-plus-mz-v9s1t0bw-pci-express-1-tb-m-2-fiyati,836325211.html',
+    imageUrl: '/assets/products/storage/ssd-990evo-1tb.jpg',
     specsSummary: '1TB · M.2 PCIe 4.0 · 7150 / 6300 MB/s',
   },
   {
@@ -1283,6 +1412,7 @@ export const STORAGES: StorageComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ssd/en-ucuz-kingston-2-tb-kc3000-skc3000d-2048g-m-2-pci-express-4-0-fiyati,1639040028.html',
+    imageUrl: '/assets/products/storage/ssd-kc3000-2tb.jpg',
     specsSummary: '2TB · M.2 PCIe 4.0 · 7000 / 7000 MB/s · DRAM Önbellek',
   },
   {
@@ -1299,6 +1429,7 @@ export const STORAGES: StorageComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/ssd/en-ucuz-samsung-2-tb-990-pro-mz-v9p2t0bw-m-2-pci-express-4-0-fiyati,120631107.html',
+    imageUrl: '/assets/products/storage/ssd-990pro-2tb.jpg',
     specsSummary: '2TB · M.2 PCIe 4.0 · 7450 / 6900 MB/s · DRAM Önbellek',
   },
   {
@@ -1314,6 +1445,7 @@ export const STORAGES: StorageComponent[] = [
     writeSpeedMb: 11800,
     akakceUrl:
       'https://www.akakce.com/ssd/en-ucuz-crucial-t700-ct2000t7005-pci-express-5-0-2-tb-m-2-fiyati,217783438.html',
+    imageUrl: '/assets/products/storage/ssd-t700-2tb.jpg',
     specsSummary: '2TB · M.2 PCIe 5.0 · 12400 / 11800 MB/s',
   },
 ];
@@ -1324,7 +1456,7 @@ export const PSUS: PsuComponent[] = [
     category: 'psu',
     brand: 'MSI',
     model: 'MAG A550BN 550W',
-    price: 2742,
+    price: 2743,
     performanceScore: 34,
     wattage: 550,
     efficiency: '80+ Bronze',
@@ -1332,6 +1464,7 @@ export const PSUS: PsuComponent[] = [
     atx3Standard: false,
     isDiscounted: true,
     akakceUrl: 'https://www.akakce.com/power-supply/en-ucuz-msi-mag-a550bn-550-w-fiyati,1530409551.html',
+    imageUrl: '/assets/products/psu/psu-a550bn.jpg',
     specsSummary: '550W · 80+ Bronze · Sabit Kablolu',
   },
   {
@@ -1339,7 +1472,7 @@ export const PSUS: PsuComponent[] = [
     category: 'psu',
     brand: 'MSI',
     model: 'MAG A650BNL 650W',
-    price: 2810,
+    price: 3115,
     performanceScore: 48,
     wattage: 650,
     efficiency: '80+ Bronze',
@@ -1348,6 +1481,7 @@ export const PSUS: PsuComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/power-supply/en-ucuz-msi-mag-a650bnl-650-w-fiyati,701801748.html',
+    imageUrl: '/assets/products/psu/psu-a650bnl.jpg',
     specsSummary: '650W · 80+ Bronze · Sabit Kablolu',
   },
   {
@@ -1355,7 +1489,7 @@ export const PSUS: PsuComponent[] = [
     category: 'psu',
     brand: 'MSI',
     model: 'MAG A750GL PCIe 5.0 750W',
-    price: 5224,
+    price: 5479,
     performanceScore: 68,
     wattage: 750,
     efficiency: '80+ Gold',
@@ -1364,6 +1498,7 @@ export const PSUS: PsuComponent[] = [
     isDiscounted: true,
     isAiGamingRecommended: true,
     akakceUrl: 'https://www.akakce.com/power-supply/en-ucuz-msi-mag-a750gl-750-w-fiyati,122734499.html',
+    imageUrl: '/assets/products/psu/psu-a750gl.jpg',
     specsSummary: '750W · 80+ Gold · Tam Modüler · ATX 3.0 / 12VHPWR',
   },
   {
@@ -1380,6 +1515,7 @@ export const PSUS: PsuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/power-supply/en-ucuz-corsair-rm750-cp-9020195-eu-750-w-fiyati,632824454.html',
+    imageUrl: '/assets/products/psu/psu-rm750.jpg',
     specsSummary: '750W · 80+ Gold · Tam Modüler',
   },
   {
@@ -1387,7 +1523,7 @@ export const PSUS: PsuComponent[] = [
     category: 'psu',
     brand: 'NZXT',
     model: 'C850 Gold ATX 3.1 850W',
-    price: 6992,
+    price: 6299,
     performanceScore: 84,
     wattage: 850,
     efficiency: '80+ Gold',
@@ -1396,6 +1532,7 @@ export const PSUS: PsuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/power-supply/en-ucuz-nzxt-c850-gold-core-pa-8g3bb-eu-gen5-1-850-w-fiyati,1347521520.html',
+    imageUrl: '/assets/products/psu/psu-c850.jpg',
     specsSummary: '850W · 80+ Gold · Tam Modüler · ATX 3.1',
   },
   {
@@ -1411,6 +1548,7 @@ export const PSUS: PsuComponent[] = [
     atx3Standard: true,
     akakceUrl:
       'https://www.akakce.com/power-supply/en-ucuz-corsair-rm850x-cp-9020270-eu-gen5-850-w-fiyati,778907158.html',
+    imageUrl: '/assets/products/psu/psu-rm850x.jpg',
     specsSummary: '850W · 80+ Gold · Tam Modüler · Japon Kapasitör',
   },
   {
@@ -1427,6 +1565,7 @@ export const PSUS: PsuComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/power-supply/en-ucuz-fsp-vita-gm-gen5-1-1000-w-fiyati,800478654.html',
+    imageUrl: '/assets/products/psu/psu-vita-1000.jpg',
     specsSummary: '1000W · 80+ Gold · Tam Modüler · ATX 3.1',
   },
 ];
@@ -1447,6 +1586,7 @@ export const COOLERS: CoolerComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/islemci-sogutucu/en-ucuz-thermalright-assassin-x-120-refined-se-fiyati,341708426.html',
+    imageUrl: '/assets/products/cooler/cool-assassin-x.jpg',
     specsSummary: 'Hava Soğutma · 148 mm Yükseklik · 120mm Fan · 180W TDP',
   },
   {
@@ -1465,6 +1605,7 @@ export const COOLERS: CoolerComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci-sogutucu/en-ucuz-thermalright-peerless-assassin-120-se-argb-fiyati,277759349.html',
+    imageUrl: '/assets/products/cooler/cool-peerless-120.jpg',
     specsSummary: 'Çift Kule Hava · 155 mm Yükseklik · 2x120mm Fan · 245W TDP',
   },
   {
@@ -1472,7 +1613,7 @@ export const COOLERS: CoolerComponent[] = [
     category: 'cooler',
     brand: 'DeepCool',
     model: 'AK620 Digital SE',
-    price: 4031,
+    price: 4036,
     performanceScore: 74,
     coolerType: 'Hava Soğutma',
     heightMm: 160,
@@ -1481,6 +1622,7 @@ export const COOLERS: CoolerComponent[] = [
     maxTdpWatts: 260,
     akakceUrl:
       'https://www.akakce.com/islemci-sogutucu/en-ucuz-deepcool-ak620-digital-se-wh-fiyati,1689149620.html',
+    imageUrl: '/assets/products/cooler/cool-ak620.jpg',
     specsSummary: 'Çift Kule Hava · 160 mm Yükseklik · 2x120mm Fan · 260W TDP',
   },
   {
@@ -1498,6 +1640,7 @@ export const COOLERS: CoolerComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/islemci-sogutucu/en-ucuz-thermalright-frozen-notte-argb-siyah-240-mm-islemci-sivi-sogutucu-fiyati,442891276.html',
+    imageUrl: '/assets/products/cooler/cool-frozen-notte-240.jpg',
     specsSummary: '240 mm Radyatör · Sıvı Soğutma · 280W TDP',
   },
   {
@@ -1505,7 +1648,7 @@ export const COOLERS: CoolerComponent[] = [
     category: 'cooler',
     brand: 'Arctic',
     model: 'Liquid Freezer III Pro 240',
-    price: 5404,
+    price: 5298,
     performanceScore: 88,
     coolerType: 'Sıvı Soğutma',
     heightMm: 68,
@@ -1515,6 +1658,7 @@ export const COOLERS: CoolerComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci-sogutucu/en-ucuz-arctic-liquid-freezer-iii-pro-240-acfre00178a-islemci-sivi-sogutucu-fiyati,1083856371.html',
+    imageUrl: '/assets/products/cooler/cool-lf3-240.jpg',
     specsSummary: '240 mm Radyatör · VRM Fanlı Pompa · 300W TDP',
   },
   {
@@ -1530,6 +1674,7 @@ export const COOLERS: CoolerComponent[] = [
     supportedSockets: ['AM4', 'AM5', 'LGA1151', 'LGA1200', 'LGA1700', 'LGA1851', 'LGA1954'],
     maxTdpWatts: 280,
     akakceUrl: 'https://www.akakce.com/islemci-sogutucu/en-ucuz-noctua-nh-d15-g2-fiyati,1284731399.html',
+    imageUrl: '/assets/products/cooler/cool-nh-d15-g2.jpg',
     specsSummary: 'Çift Kule Hava · 168 mm Yükseklik · Ultra Sessiz · 280W TDP',
   },
   {
@@ -1537,7 +1682,7 @@ export const COOLERS: CoolerComponent[] = [
     category: 'cooler',
     brand: 'Arctic',
     model: 'Liquid Freezer III Pro 360 ARGB',
-    price: 5499,
+    price: 5599,
     performanceScore: 98,
     coolerType: 'Sıvı Soğutma',
     heightMm: 68,
@@ -1547,6 +1692,7 @@ export const COOLERS: CoolerComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/islemci-sogutucu/en-ucuz-arctic-liquid-freezer-iii-pro-360-argb-acfre00184a-islemci-sivi-sogutucu-fiyati,1036595396.html',
+    imageUrl: '/assets/products/cooler/cool-lf3-360.jpg',
     specsSummary: '360 mm Radyatör · Sıvı Soğutma · 350W TDP',
   },
 ];
@@ -1557,7 +1703,7 @@ export const CASES: CaseComponent[] = [
     category: 'case',
     brand: 'MSI',
     model: 'MAG Forge M100R',
-    price: 2326,
+    price: 3299,
     performanceScore: 36,
     supportedFormFactors: ['mATX', 'ITX'],
     maxGpuLengthMm: 300,
@@ -1567,6 +1713,7 @@ export const CASES: CaseComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/bilgisayar-kasasi/en-ucuz-msi-mag-forge-m100r-argb-fanli-beyaz-micro-atx-oyuncu-kasasi-fiyati,1061706065.html',
+    imageUrl: '/assets/products/case/case-forge-m100r.jpg',
     specsSummary: 'mATX / ITX · Max GPU 300mm · Max Soğutucu 160mm · 4 Fan',
   },
   {
@@ -1574,7 +1721,7 @@ export const CASES: CaseComponent[] = [
     category: 'case',
     brand: 'DeepCool',
     model: 'CC360 ARGB Mesh',
-    price: 2838,
+    price: 2839,
     performanceScore: 44,
     supportedFormFactors: ['mATX', 'ITX'],
     maxGpuLengthMm: 320,
@@ -1584,6 +1731,7 @@ export const CASES: CaseComponent[] = [
     isDiscounted: true,
     akakceUrl:
       'https://www.akakce.com/bilgisayar-kasasi/en-ucuz-deepcool-cc360-siyah-argb-micro-atx-oyuncu-kasasi-fiyati,568909462.html',
+    imageUrl: '/assets/products/case/case-cc360.jpg',
     specsSummary: 'mATX / ITX · Max GPU 320mm · Max Soğutucu 165mm · 3 Fan',
   },
   {
@@ -1591,7 +1739,7 @@ export const CASES: CaseComponent[] = [
     category: 'case',
     brand: 'Corsair',
     model: '4000D Airflow',
-    price: 6932,
+    price: 8207,
     performanceScore: 68,
     supportedFormFactors: ['ATX', 'mATX', 'ITX'],
     maxGpuLengthMm: 360,
@@ -1601,6 +1749,7 @@ export const CASES: CaseComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/bilgisayar-kasasi/en-ucuz-corsair-4000d-airflow-cc-9011201-ww-fanli-atx-oyuncu-kasasi-fiyati,811352396.html',
+    imageUrl: '/assets/products/case/case-4000d.jpg',
     specsSummary: 'ATX / mATX / ITX · Max GPU 360mm · Max Soğutucu 170mm · 360mm Rad',
   },
   {
@@ -1608,7 +1757,7 @@ export const CASES: CaseComponent[] = [
     category: 'case',
     brand: 'NZXT',
     model: 'H6 Flow',
-    price: 6131,
+    price: 6199,
     performanceScore: 78,
     supportedFormFactors: ['ATX', 'mATX', 'ITX'],
     maxGpuLengthMm: 365,
@@ -1618,6 +1767,7 @@ export const CASES: CaseComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/bilgisayar-kasasi/en-ucuz-nzxt-h6-flow-cc-h61fw-01-3-fanli-beyaz-atx-oyuncu-kasasi-fiyati,568909471.html',
+    imageUrl: '/assets/products/case/case-h6-flow.jpg',
     specsSummary: 'ATX / mATX · Çift Odacık · Max GPU 365mm · Max Soğutucu 163mm',
   },
   {
@@ -1635,6 +1785,7 @@ export const CASES: CaseComponent[] = [
     isAiGamingRecommended: true,
     akakceUrl:
       'https://www.akakce.com/bilgisayar-kasasi/en-ucuz-lian-li-lancool-216-argb-fanli-e-atx-oyuncu-kasasi-fiyati,1016607943.html',
+    imageUrl: '/assets/products/case/case-lancool-216.jpg',
     specsSummary: 'ATX / mATX · Max GPU 392mm · Max Soğutucu 180mm · 360mm Rad',
   },
   {
@@ -1642,7 +1793,7 @@ export const CASES: CaseComponent[] = [
     category: 'case',
     brand: 'Cooler Master',
     model: 'MasterBox TD500 V2 Mesh',
-    price: 6749,
+    price: 7104,
     performanceScore: 88,
     supportedFormFactors: ['ATX', 'mATX', 'ITX'],
     maxGpuLengthMm: 410,
@@ -1651,6 +1802,7 @@ export const CASES: CaseComponent[] = [
     includedFans: 4,
     akakceUrl:
       'https://www.akakce.com/bilgisayar-kasasi/en-ucuz-cooler-master-masterbox-td500-v2-siyah-argb-usb-3-2-tempered-glass-atx-mid-tower-kasa-fiyati,277747201.html',
+    imageUrl: '/assets/products/case/case-td500.jpg',
     specsSummary: 'ATX / mATX · Max GPU 410mm · Max Soğutucu 165mm · 360mm Rad',
   },
   {
@@ -1667,6 +1819,7 @@ export const CASES: CaseComponent[] = [
     includedFans: 2,
     akakceUrl:
       'https://www.akakce.com/bilgisayar-kasasi/en-ucuz-fractal-design-era-2-fanli-mini-itx-fiyati,1022966486.html',
+    imageUrl: '/assets/products/case/case-era-2.jpg',
     specsSummary: 'Sadece Mini-ITX · Max GPU 326mm · Sıvı 280mm / Hava 70mm',
   },
 ];

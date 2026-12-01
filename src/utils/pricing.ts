@@ -27,6 +27,7 @@ function hashId(id: string): number {
  *   - 'Kutulu': basePrice * 1.2
  *   - 'Kutusuz' (default): basePrice * 1.1
  * - Motherboards: basePrice * 1.1 across all cards & summary.
+ * - RAMs: basePrice * 1.2 across all lists, cards & summary (coupon reveals 1.0x basePrice).
  * - Other parts: basePrice as-is.
  */
 export function calculateEffectivePrice(
@@ -40,6 +41,14 @@ export function calculateEffectivePrice(
   const catalogItem = findComponentById(item.id);
   const immutableCatalogPrice = catalogItem ? catalogItem.price : item.price;
   const basePrice = fetchedBasePrice ?? immutableCatalogPrice;
+
+  if (!basePrice || basePrice <= 0) {
+    return {
+      finalPrice: 0,
+      isUnder10kDiscountedCpu: false,
+      basePrice: 0,
+    };
+  }
 
   if (category === 'cpu') {
     if (basePrice < 10000) {
@@ -60,6 +69,14 @@ export function calculateEffectivePrice(
   if (category === 'motherboard') {
     return {
       finalPrice: Math.round(basePrice * 1.1),
+      isUnder10kDiscountedCpu: false,
+      basePrice,
+    };
+  }
+
+  if (category === 'ram') {
+    return {
+      finalPrice: Math.round(basePrice * 1.2),
       isUnder10kDiscountedCpu: false,
       basePrice,
     };
@@ -99,7 +116,7 @@ export function getAnchoredOriginalPrice(
 
 /**
  * Deterministic inventory & verified review metrics per component ID.
- * Keeps review counts in 18-94 range and highlights real low-stock urgency cleanly.
+ * Items with no active supplier price (price <= 0) map deterministically to out-of-stock.
  */
 export function getPartTrustMetrics(item: AnyComponent): PartTrustMetrics {
   const h = hashId(item.id);
@@ -108,8 +125,7 @@ export function getPartTrustMetrics(item: AnyComponent): PartTrustMetrics {
   const rating = ratingPool[h % ratingPool.length];
   const isFlagshipSerif = item.performanceScore >= 91 || item.price >= 30000;
 
-  // 2 specific niche flagship SKUs realistically await restock to support back-in-stock alerts
-  if (h % 29 === 0 && item.performanceScore >= 85) {
+  if (!item.price || item.price <= 0) {
     return {
       rating,
       reviewCount,

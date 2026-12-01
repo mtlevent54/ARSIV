@@ -75,6 +75,7 @@ export interface CpuComponent extends BaseComponent {
   threads: number;
   baseClockGhz: number;
   boostClockGhz: number;
+  l3CacheMb: number;
   tdpWatts: number;
   integratedGraphics: boolean;
   includesStockCooler: boolean;
@@ -101,6 +102,7 @@ export interface RamComponent extends BaseComponent {
   modules: number;
   speedMhz: number;
   casLatency: number;
+  quantity?: number;
 }
 
 export interface GpuComponent extends BaseComponent {
@@ -213,4 +215,5 @@ export interface SavedBuild {
   totalPrice: number;
   estimatedWattage: number;
   componentIds: Partial<Record<ComponentCategory, string>>;
+  ramQuantity?: number;
 }

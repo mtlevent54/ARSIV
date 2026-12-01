@@ -576,20 +576,27 @@ export function CheckoutModal({
               </div>
 
               <ul className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-                {selectedParts.map(({ label, part }) => (
-                  <li
-                    key={part!.id}
-                    className="flex items-baseline justify-between gap-2 text-xs"
-                  >
-                    <span className="text-zinc-500 shrink-0">{label}</span>
-                    <span className="truncate flex-1 text-right font-medium text-zinc-900">
-                      {part!.brand} {part!.model}
-                    </span>
-                    <span className="font-price-regular text-zinc-800 shrink-0">
-                      {formatTry(part!.price)}
-                    </span>
-                  </li>
-                ))}
+                {selectedParts.map(({ label, part }) => {
+                  const qty =
+                    part!.category === 'ram'
+                      ? Math.max(1, (part as { quantity?: number }).quantity ?? 1)
+                      : 1;
+                  return (
+                    <li
+                      key={part!.id}
+                      className="flex items-baseline justify-between gap-2 text-xs"
+                    >
+                      <span className="text-zinc-500 shrink-0">{label}</span>
+                      <span className="truncate flex-1 text-right font-medium text-zinc-900">
+                        {qty > 1 ? `${qty}× ` : ''}
+                        {part!.brand} {part!.model}
+                      </span>
+                      <span className="font-price-regular text-zinc-800 shrink-0">
+                        {part!.price > 0 ? formatTry(part!.price) : 'Teklif Al'}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
 
               <div className="pt-3 border-t border-zinc-200 space-y-1.5 text-xs">

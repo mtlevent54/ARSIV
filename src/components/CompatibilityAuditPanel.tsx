@@ -115,6 +115,18 @@ export function CompatibilityAuditPanel({
                   </span>
                 </div>
               </div>
+            ) : warn.includes('adedi 2 yapın') ? (
+              <div key={idx} className="flex items-center gap-2 text-[11.5px] leading-tight">
+                <AlertTriangle className="w-6 h-6 text-[#D97706] shrink-0" />
+                <div className="flex flex-col leading-tight min-w-0">
+                  <span className="font-medium text-[#B45309]">
+                    Tek kanal (1 adet) RAM seçildi; tek kanal kullanımda uyumsuzluk veya performans düşüşü olabilir.
+                  </span>
+                  <span className="animate-flash-badge font-bold text-[#DC2626] mt-0.5">
+                    Bu RAM&apos;den Adedi 2 Yapın
+                  </span>
+                </div>
+              </div>
             ) : (
               <p
                 key={idx}

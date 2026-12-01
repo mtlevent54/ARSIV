@@ -8,7 +8,6 @@ import { FullCatalogView } from './components/FullCatalogView';
 import { RabaiAssistantModal } from './components/RabaiAssistantModal';
 import { RecoveryModal } from './components/RecoveryModal';
 import { SavedBuildsView } from './components/SavedBuildsView';
-import { TrustAuthorityBar } from './components/TrustAuthorityBar';
 import {
   CATEGORY_META,
   findComponentById,
@@ -16,7 +15,7 @@ import {
   MOTHERBOARDS,
   registerDynamicMotherboards,
 } from './data/catalog';
-import { isExtraCategory } from './data/peripheralsCatalog';
+import { EXTRA_CATEGORY_META, isExtraCategory } from './data/peripheralsCatalog';
 import {
   AnyCategory,
   AnyComponent,
@@ -51,9 +50,11 @@ const FIVE_MINUTES_MS = 5 * 60 * 1000;
 
 type ActiveView = 'wizard' | 'catalog' | 'saved';
 
-function serializeBuildIds(
-  build: PcBuild
-): Partial<Record<ComponentCategory, string>> {
+type SerializedBuildState = Partial<Record<ComponentCategory, string>> & {
+  ramQuantity?: number;
+};
+
+function serializeBuildIds(build: PcBuild): Partial<Record<ComponentCategory, string>> {
   const result: Partial<Record<ComponentCategory, string>> = {};
   (Object.keys(build) as ComponentCategory[]).forEach((key) => {
     const part = build[key];
@@ -62,8 +63,15 @@ function serializeBuildIds(
   return result;
 }
 
+function serializeActiveBuildState(build: PcBuild): SerializedBuildState {
+  return {
+    ...serializeBuildIds(build),
+    ramQuantity: build.ram ? Math.max(1, build.ram.quantity ?? 1) : undefined,
+  };
+}
+
 function hydrateBuildIds(
-  ids: Partial<Record<ComponentCategory, string>>,
+  ids: SerializedBuildState,
   basePrices?: Record<string, number>
 ): PcBuild {
   const rawCpu = findComponentById(ids.cpu) as CpuComponent | null;
@@ -89,6 +97,18 @@ function hydrateBuildIds(
     hydratedMb = { ...rawMb, price: finalPrice };
   }
 
+  const rawRam = findComponentById(ids.ram) as RamComponent | null;
+  let hydratedRam: RamComponent | null = null;
+  if (rawRam) {
+    const qty = Math.max(1, Number(ids.ramQuantity) || 1);
+    const { finalPrice } = calculateEffectivePrice(
+      'ram',
+      rawRam,
+      basePrices?.[rawRam.id]
+    );
+    hydratedRam = { ...rawRam, quantity: qty, price: finalPrice * qty };
+  }
+
   const syncPart = <T extends PcComponent>(part: T | null): T | null => {
     if (!part) return null;
     const base = basePrices?.[part.id];
@@ -98,7 +118,7 @@ function hydrateBuildIds(
   return {
     cpu: hydratedCpu,
     motherboard: hydratedMb,
-    ram: syncPart(findComponentById(ids.ram) as RamComponent | null),
+    ram: hydratedRam,
     gpu: syncPart(findComponentById(ids.gpu) as GpuComponent | null),
     storage: syncPart(findComponentById(ids.storage) as StorageComponent | null),
     psu: syncPart(findComponentById(ids.psu) as PsuComponent | null),
@@ -126,10 +146,12 @@ function applyPricesToBuild(
       base,
       cat === 'cpu' ? (part as CpuComponent).packageType : undefined
     );
+    const qty = cat === 'ram' ? Math.max(1, (part as RamComponent).quantity ?? 1) : 1;
+    const totalFinalPrice = finalPrice * qty;
 
-    if (part.price !== finalPrice) {
+    if (part.price !== totalFinalPrice) {
       changed = true;
-      (next[cat] as PcComponent) = { ...part, price: finalPrice };
+      (next[cat] as PcComponent) = { ...part, price: totalFinalPrice };
     }
   });
 
@@ -400,7 +422,7 @@ export default function App() {
     try {
       localStorage.setItem(
         ACTIVE_BUILD_STORAGE_KEY,
-        JSON.stringify(serializeBuildIds(build))
+        JSON.stringify(serializeActiveBuildState(build))
       );
     } catch {
       // ignore storage quota errors
@@ -449,6 +471,12 @@ export default function App() {
         ...prev,
         [category]: item as ExtraComponent,
       }));
+      if (advanceCategory) {
+        const idx = EXTRA_CATEGORY_META.findIndex((c) => c.key === category);
+        if (idx >= 0 && idx < EXTRA_CATEGORY_META.length - 1) {
+          setActiveCategory(EXTRA_CATEGORY_META[idx + 1].key);
+        }
+      }
       return;
     }
 
@@ -509,13 +537,19 @@ export default function App() {
       totalPrice: evaluation.totalPrice,
       estimatedWattage: evaluation.estimatedWattage,
       componentIds: serializeBuildIds(build),
+      ramQuantity: build.ram ? Math.max(1, build.ram.quantity ?? 1) : undefined,
     };
 
     setSavedBuilds((prev) => [newSaved, ...prev]);
   };
 
   const handleLoadBuild = (saved: SavedBuild) => {
-    setBuild(hydrateBuildIds(saved.componentIds, fetchedBasePrices));
+    setBuild(
+      hydrateBuildIds(
+        { ...saved.componentIds, ramQuantity: saved.ramQuantity },
+        fetchedBasePrices
+      )
+    );
     setActiveCategory(null);
     setActiveView('wizard');
   };
@@ -531,53 +565,21 @@ export default function App() {
         extras={extras}
         hasPcBuild={evaluation.selectedCount > 0}
         activeCategory={activeView === 'wizard' ? (activeCategory ?? 'cpu') : null}
+        activeView={activeView}
+        savedBuildsCount={savedBuilds.length}
         onSelectCategory={(cat) => {
           setActiveCategory(cat);
           setActiveView('wizard');
         }}
         onRemoveCorePart={(cat) => handleRemovePart(cat)}
         onRemoveExtraPart={(cat: ExtraCategory) => handleRemovePart(cat)}
+        onSelectView={setActiveView}
+        onOpenRabai={() => setShowRabaiModal(true)}
       />
 
-      <main className="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-5 py-2.5 sm:py-3 space-y-2.5">
+      <main className="flex-1 w-full max-w-[1920px] mx-auto px-3 sm:px-5 pt-1.5 sm:pt-2 pb-4 space-y-2.5">
         {activeView === 'wizard' && (
           <>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h1 className="font-h1 text-lg sm:text-xl tracking-tight text-zinc-950 [text-wrap:balance]">
-                  En İyi PC Toplama Sihirbazı
-                </h1>
-                <p className="font-body text-xs text-zinc-500">
-                  DDR4 ve DDR5 toplama bilgisayar parçalarını filtreleyerek seçin; soket, bellek nesli, kasa ölçüsü ve güç uyumluluğu otomatik denetlensin.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveView('catalog')}
-                  className="px-3 py-1.5 text-xs font-product text-zinc-700 hover:text-zinc-950 bg-white border border-zinc-200 hover:border-zinc-300 rounded-lg active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
-                >
-                  Tüm Parça Listesi
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveView('saved')}
-                  className="px-3 py-1.5 text-xs font-product text-zinc-700 hover:text-zinc-950 bg-white border border-zinc-200 hover:border-zinc-300 rounded-lg active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
-                >
-                  Kayıtlı Sistemler{savedBuilds.length > 0 ? ` (${savedBuilds.length})` : ''}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowRabaiModal(true)}
-                  className="px-3.5 py-1.5 text-xs sm:text-sm font-cta text-white bg-[#1D4ED8] hover:bg-blue-700 rounded-lg shadow-xs shadow-blue-600/20 hover:shadow-sm active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
-                >
-                  En İyi FPS İçin Yapay Zeka İle Konuş · RABAI
-                </button>
-              </div>
-            </div>
-
-            <TrustAuthorityBar />
-
             <BuilderWorkspace
               build={build}
               extras={extras}

@@ -16,7 +16,9 @@ export function ExportModal({ build, evaluation, onClose }: ExportModalProps) {
   const lines = CATEGORY_META.map((cat) => {
     const part = build[cat.key];
     if (!part) return null;
-    return `${cat.shortLabel}: ${part.brand} ${part.model} — ${formatTry(part.price)}`;
+    const qty =
+      cat.key === 'ram' ? Math.max(1, (part as { quantity?: number }).quantity ?? 1) : 1;
+    return `${cat.shortLabel}: ${qty > 1 ? `${qty}× ` : ''}${part.brand} ${part.model} — ${part.price > 0 ? formatTry(part.price) : 'Teklif Al'}`;
   }).filter((x): x is string => x !== null);
 
   const plainText = [

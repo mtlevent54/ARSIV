@@ -55,10 +55,15 @@ export function getAkakceImageCandidates(item: AnyComponent): string[] {
         slugVariants.push(wifiNormalized);
       }
 
-      // Fast small Akakçe CDN thumbnail (/x/) first, then full-size (/z/)
+      // Fast small Akakçe CDN thumbnail (/x/) first, then legacy -x.jpg, then full-size (/z/)
       for (const bSlug of brandSlugs) {
         for (const sSlug of slugVariants) {
           candidates.push(`https://cdn.akakce.com/x/${bSlug}/${sSlug}.jpg`);
+        }
+      }
+      for (const bSlug of brandSlugs) {
+        for (const sSlug of slugVariants) {
+          candidates.push(`https://cdn.akakce.com/${bSlug}/${sSlug}-x.jpg`);
         }
       }
       for (const bSlug of brandSlugs) {

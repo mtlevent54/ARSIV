@@ -136,10 +136,20 @@ export function checkCandidateCompatibility(
         `RAM uyumsuz: Anakart ${mb.memoryType}, seçili RAM ${build.ram.memoryType}.`
       );
     }
-    if (build.ram && build.ram.modules > mb.memorySlots) {
-      reasons.push(
-        `Slot yetersiz: Seçili RAM ${build.ram.modules} modül, anakartta ${mb.memorySlots} slot var.`
-      );
+    if (build.ram) {
+      const ramQty = Math.max(1, build.ram.quantity ?? 1);
+      const ramTotalModules = build.ram.modules * ramQty;
+      const ramTotalCap = build.ram.capacityGb * ramQty;
+      if (ramTotalModules > mb.memorySlots) {
+        reasons.push(
+          `Slot yetersiz: Seçili RAM (${ramQty} adet · ${ramTotalModules} modül) için anakartta ${mb.memorySlots} slot var.`
+        );
+      }
+      if (mb.maxMemoryGb > 0 && ramTotalCap > mb.maxMemoryGb) {
+        reasons.push(
+          `Bellek kapasitesi sınırı: Seçili RAM (${ramTotalCap} GB), anakartın ${mb.maxMemoryGb} GB sınırını aşıyor.`
+        );
+      }
     }
     if (build.case && !build.case.supportedFormFactors.includes(mb.formFactor)) {
       reasons.push(
@@ -150,14 +160,33 @@ export function checkCandidateCompatibility(
 
   if (category === 'ram') {
     const ram = candidate as RamComponent;
+    const qty = Math.max(1, ram.quantity ?? 1);
+    const totalModules = ram.modules * qty;
+    const totalCapacityGb = ram.capacityGb * qty;
+
     if (build.motherboard && build.motherboard.memoryType !== ram.memoryType) {
       reasons.push(
         `DDR uyumsuz: Seçili anakart ${build.motherboard.memoryType}, bu RAM ${ram.memoryType}.`
       );
     }
-    if (build.motherboard && ram.modules > build.motherboard.memorySlots) {
+    if (build.motherboard && totalModules > build.motherboard.memorySlots) {
       reasons.push(
-        `Slot yetersiz: Bu kit ${ram.modules} modül, anakartta ${build.motherboard.memorySlots} slot var.`
+        qty > 1
+          ? `Slot yetersiz: ${qty} adet (${totalModules} modül) seçildi, seçili anakartta ${build.motherboard.memorySlots} slot var.`
+          : `Slot yetersiz: Bu kit ${ram.modules} modül, anakartta ${build.motherboard.memorySlots} slot var.`
+      );
+    } else if (!build.motherboard && totalModules > 4) {
+      warnings.push(
+        `Toplam ${totalModules} modül seçildi; standart 4 slotlu anakartlara sığmayabilir.`
+      );
+    }
+    if (
+      build.motherboard &&
+      build.motherboard.maxMemoryGb > 0 &&
+      totalCapacityGb > build.motherboard.maxMemoryGb
+    ) {
+      reasons.push(
+        `Kapasite sınırı aşıldı: Toplam ${totalCapacityGb} GB, anakart en fazla ${build.motherboard.maxMemoryGb} GB destekliyor.`
       );
     }
     if (build.cpu && !build.cpu.supportedMemory.includes(ram.memoryType)) {
@@ -165,8 +194,10 @@ export function checkCandidateCompatibility(
         `İşlemci uyumsuz: ${build.cpu.model} yalnızca ${build.cpu.supportedMemory.join('/')} destekler.`
       );
     }
-    if (ram.modules === 1) {
-      warnings.push('Tek kanal (1 modül) bellek çift kanala göre daha düşük bant genişliği sunar.');
+    if (totalModules === 1) {
+      warnings.push(
+        'Tek kanal (1 adet) RAM seçildi: Çift kanal için adedi 2 yapın, aksi halde tek kanal kullanımda uyumsuzluk veya performans kaybı olabilir.'
+      );
     }
   }
 
@@ -305,36 +336,64 @@ export function evaluateBuild(build: PcBuild): BuildEvaluation {
     });
   }
 
-  // 2. DDR4 / DDR5 Memory generation
+  // 2. DDR4 / DDR5 Memory generation & Slot count
+  const ramQty = build.ram ? Math.max(1, build.ram.quantity ?? 1) : 1;
+  const ramTotalModules = build.ram ? build.ram.modules * ramQty : 0;
+  const ramTotalCap = build.ram ? build.ram.capacityGb * ramQty : 0;
+
   if (build.motherboard && build.ram) {
     if (build.motherboard.memoryType !== build.ram.memoryType) {
       const msg = `Anakart (${build.motherboard.memoryType}) ile RAM (${build.ram.memoryType}) nesli uyumsuz.`;
       errors.push(msg);
-      rules.push({ id: 'ddr', label: 'DDR4 / DDR5 Uyumu', status: 'error', detail: msg });
+      rules.push({ id: 'ddr', label: 'DDR4 / DDR5 & Slot Uyumu', status: 'error', detail: msg });
     } else if (build.cpu && !build.cpu.supportedMemory.includes(build.ram.memoryType)) {
       const msg = `İşlemci ${build.ram.memoryType} bellek mimarisini desteklemiyor.`;
       errors.push(msg);
-      rules.push({ id: 'ddr', label: 'DDR4 / DDR5 Uyumu', status: 'error', detail: msg });
-    } else if (build.ram.modules > build.motherboard.memorySlots) {
-      const msg = `RAM kitinde ${build.ram.modules} modül var ancak anakartta ${build.motherboard.memorySlots} slot bulunuyor.`;
+      rules.push({ id: 'ddr', label: 'DDR4 / DDR5 & Slot Uyumu', status: 'error', detail: msg });
+    } else if (ramTotalModules > build.motherboard.memorySlots) {
+      const msg =
+        ramQty > 1
+          ? `RAM toplam ${ramTotalModules} modül (${ramQty} adet) ancak anakartta ${build.motherboard.memorySlots} slot bulunuyor.`
+          : `RAM kitinde ${build.ram.modules} modül var ancak anakartta ${build.motherboard.memorySlots} slot bulunuyor.`;
       errors.push(msg);
-      rules.push({ id: 'ddr', label: 'DDR4 / DDR5 Uyumu', status: 'error', detail: msg });
+      rules.push({ id: 'ddr', label: 'DDR4 / DDR5 & Slot Uyumu', status: 'error', detail: msg });
+    } else if (
+      build.motherboard.maxMemoryGb > 0 &&
+      ramTotalCap > build.motherboard.maxMemoryGb
+    ) {
+      const msg = `Toplam ${ramTotalCap}GB RAM seçildi ancak anakart en fazla ${build.motherboard.maxMemoryGb}GB destekliyor.`;
+      errors.push(msg);
+      rules.push({ id: 'ddr', label: 'DDR4 / DDR5 & Slot Uyumu', status: 'error', detail: msg });
+    } else if (ramTotalModules === 1) {
+      rules.push({
+        id: 'ddr',
+        label: 'DDR4 / DDR5 & Slot Uyumu',
+        status: 'warning',
+        detail: `${build.ram.memoryType} · ${ramTotalCap}GB (Tek Kanal) — Çift kanal için adedi 2 yapın.`,
+      });
     } else {
       rules.push({
         id: 'ddr',
-        label: 'DDR4 / DDR5 Uyumu',
+        label: 'DDR4 / DDR5 & Slot Uyumu',
         status: 'pass',
-        detail: `${build.ram.memoryType} · ${build.ram.capacityGb}GB (${build.ram.speedMhz} MHz) uyumlu.`,
+        detail: `${build.ram.memoryType} · ${ramTotalCap}GB (${ramTotalModules} modül · ${build.ram.speedMhz} MHz) uyumlu.`,
       });
     }
   } else if (build.cpu && build.motherboard && !build.cpu.supportedMemory.includes(build.motherboard.memoryType)) {
     const msg = `İşlemci (${build.cpu.supportedMemory.join('/')}) ile anakart (${build.motherboard.memoryType}) bellek tipi uyuşmuyor.`;
     errors.push(msg);
-    rules.push({ id: 'ddr', label: 'DDR4 / DDR5 Uyumu', status: 'error', detail: msg });
+    rules.push({ id: 'ddr', label: 'DDR4 / DDR5 & Slot Uyumu', status: 'error', detail: msg });
+  } else if (build.ram && ramTotalModules === 1) {
+    rules.push({
+      id: 'ddr',
+      label: 'DDR4 / DDR5 & Slot Uyumu',
+      status: 'warning',
+      detail: `${build.ram.memoryType} · ${ramTotalCap}GB (Tek Kanal) — Bu RAM’den adedi 2 yapmanız önerilir.`,
+    });
   } else {
     rules.push({
       id: 'ddr',
-      label: 'DDR4 / DDR5 Uyumu',
+      label: 'DDR4 / DDR5 & Slot Uyumu',
       status: 'pending',
       detail: 'Anakart ve RAM seçildiğinde otomatik doğrulanır.',
     });
@@ -479,8 +538,15 @@ export function evaluateBuild(build: PcBuild): BuildEvaluation {
       `${build.cpu.model} dahili grafik birimi içermez; görüntü alabilmek için ekran kartı eklemelisiniz.`
     );
   }
-  if (build.ram && build.ram.modules === 1) {
-    warnings.push('Tek modül RAM seçildi. Çift kanal (2 modül) bellek daha iyi performans verir.');
+  if (build.ram && ramTotalModules === 1) {
+    warnings.push(
+      'Tek modül (1 adet) RAM seçildi: Çift kanal için adedi 2 yapın, aksi halde tek kanal kullanımda uyumsuzluk veya performans düşüşü olabilir.'
+    );
+  }
+  if (!build.motherboard && build.ram && ramTotalModules > 4) {
+    warnings.push(
+      `Toplam ${ramTotalModules} modül RAM seçildi; standart 4 slotlu masaüstü anakartlara sığmayabilir.`
+    );
   }
   if (
     build.motherboard &&
@@ -558,18 +624,27 @@ export function matchBuildToBudget(
 
     const validMbs = MOTHERBOARDS.filter(
       (mb) =>
+        mb.price > 0 &&
         mb.socket === cpu.socket &&
         cpu.supportedMemory.includes(mb.memoryType) &&
         (memoryPreference === 'ALL' || mb.memoryType === memoryPreference)
-    ).map((mb) => ({
-      ...mb,
-      price: calculateEffectivePrice('motherboard', mb, mb.price).finalPrice,
-    }));
+    )
+      .slice(0, 24)
+      .map((mb) => ({
+        ...mb,
+        price: calculateEffectivePrice('motherboard', mb, mb.price).finalPrice,
+      }));
 
     for (const mb of validMbs) {
       const validRams = RAMS.filter(
-        (r) => r.memoryType === mb.memoryType && r.modules <= mb.memorySlots
-      );
+        (r) => r.price > 0 && r.memoryType === mb.memoryType && r.modules <= mb.memorySlots
+      )
+        .sort((a, b) => a.price - b.price)
+        .slice(0, 16)
+        .map((r) => ({
+          ...r,
+          price: calculateEffectivePrice('ram', r, r.price).finalPrice,
+        }));
 
       const gpuPool: (GpuComponent | null)[] =
         usageProfile === 'office' && cpu.integratedGraphics
